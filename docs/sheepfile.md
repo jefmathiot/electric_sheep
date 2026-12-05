@@ -67,7 +67,7 @@ the resource lives on `localhost`.
 | `file` | `path` (or `parent` + `basename` + `extension`), `host` |
 | `directory` | `path`, `host` |
 | `database` | `name`, `host` |
-| `s3_object` | `bucket`, `path`, `region` |
+| `s3_object` | `bucket`, `path`, `region`, `endpoint` |
 | `rclone_object` | `remote`, `path`, `kind` (`file` or `directory`) |
 
 Relative paths are resolved from the host working directory. Database names

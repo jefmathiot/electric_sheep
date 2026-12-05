@@ -111,10 +111,43 @@ Uses `fog-aws`.
 | `to` | yes | | `"bucket"` or `"bucket/prefix/path"`, or `"localhost"` to download. |
 | `access_key_id` | yes | | AWS access key. |
 | `secret_key` | yes | | AWS secret (masked, accepts `encrypted(...)`). |
-| `region` | no | `us-east-1` | AWS region. |
+| `region` | no | `us-east-1` | Region. S3-compatible services often expect their own (`fr-par`, `auto`...). |
+| `endpoint` | no | AWS | URL of an S3-compatible service, for example `"https://s3.fr-par.scw.cloud"` or `"http://minio:9000"`. |
+| `path_style` | no | `true` with `endpoint`, `false` otherwise | Path-style URLs (`https://host/bucket/key`) instead of virtual-hosted ones (`https://bucket.host/key`). An explicit `false` is honored. |
 
 Large files (over 10 MB) are uploaded in multipart chunks. Set the credentials
 once with `defaults_for transport: "s3", ...`.
+
+### S3-compatible services
+
+Set `endpoint:` (and the `region:` the provider expects) to use MinIO, Scaleway,
+OVH, Backblaze B2, Cloudflare R2, Wasabi, Garage... The bucket must already
+exist; retention (`keep:`) works the same way. The `endpoint` host replaces the
+region in the notifications.
+
+```ruby
+# MinIO (self-hosted)
+move to: "backups/web", using: "s3", endpoint: "http://minio:9000",
+  access_key_id: "...", secret_key: "..."
+
+# Scaleway
+move to: "my-bucket/web", using: "s3", endpoint: "https://s3.fr-par.scw.cloud",
+  region: "fr-par", access_key_id: "...", secret_key: "..."
+
+# Backblaze B2 (the region is part of the endpoint)
+move to: "my-bucket/web", using: "s3",
+  endpoint: "https://s3.eu-central-003.backblazeb2.com", region: "eu-central-003",
+  access_key_id: "<keyID>", secret_key: "<applicationKey>"
+
+# Cloudflare R2 (the region is "auto")
+move to: "my-bucket/web", using: "s3",
+  endpoint: "https://<account-id>.r2.cloudflarestorage.com", region: "auto",
+  access_key_id: "...", secret_key: "..."
+
+# A service that only supports virtual-hosted URLs
+move to: "my-bucket/web", using: "s3", endpoint: "https://s3.example.com",
+  path_style: false, access_key_id: "...", secret_key: "..."
+```
 
 ### Download from S3
 
@@ -126,5 +159,10 @@ job "restore" do
   copy to: "localhost", using: "s3"
 end
 ```
+
+With an S3-compatible service, pass the same `endpoint:`, `region:` and
+credentials to the transport (`copy to: "localhost", using: "s3", endpoint: "..."`);
+`endpoint:` can also be set on the `s3_object` resource, to show the service in
+the notifications.
 
 The bucket must already exist.

@@ -5,6 +5,17 @@ require 'colorize'
 
 ENV['ELECTRIC_SHEEP_ENV'] = 'test'.freeze
 
+# Endpoint of the MinIO container (S3-compatible service). MINIO_PORT= (empty)
+# means a random published port, which docker compose can tell.
+unless ENV['MINIO_ENDPOINT']
+  port = ENV.fetch('MINIO_PORT', '9000')
+  if port.empty?
+    published = `docker compose -f acceptance/docker-compose.yml -p electric-sheep-acceptance port minio 9000 2>/dev/null`.strip
+    port = published.split(':').last.to_s
+  end
+  ENV['MINIO_ENDPOINT'] = "http://127.0.0.1:#{port}"
+end
+
 module ElectricSheep
   module Acceptance
     attr_accessor :electric_dir

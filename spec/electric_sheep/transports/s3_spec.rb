@@ -5,7 +5,8 @@ describe ElectricSheep::Transports::S3 do
   include Support::Transport
 
   it do
-    defines_options :access_key_id, :secret_key, :region
+    defines_options :access_key_id, :secret_key, :region, :endpoint,
+                    :path_style
   end
 
   let(:s3) { subject.new(job, logger, hosts, resource, agent_metadata) }
@@ -18,6 +19,8 @@ describe ElectricSheep::Transports::S3 do
     before do
       agent_metadata.expects(:access_key_id).returns('ABCD')
       agent_metadata.expects(:secret_key).returns('secret')
+      agent_metadata.stubs(:endpoint).returns(nil)
+      agent_metadata.stubs(:path_style).returns(nil)
     end
 
     it 'creates an S3 interactor with the default S3 region' do
@@ -35,12 +38,65 @@ describe ElectricSheep::Transports::S3 do
     end
   end
 
+  describe 'connection options' do
+    def conn_options(endpoint: nil, path_style: nil, env: nil)
+      agent_metadata.stubs(:access_key_id).returns('ABCD')
+      agent_metadata.stubs(:secret_key).returns('secret')
+      agent_metadata.stubs(:region).returns('fr-par')
+      agent_metadata.stubs(:endpoint).returns(endpoint)
+      agent_metadata.stubs(:path_style).returns(path_style)
+      old = ENV['ELECTRIC_SHEEP_ENV']
+      ENV['ELECTRIC_SHEEP_ENV'] = env
+      s3.remote_interactor.send(:conn_options)
+    ensure
+      ENV['ELECTRIC_SHEEP_ENV'] = old
+    end
+
+    it 'targets AWS without endpoint nor path style' do
+      conn_options.must_equal(
+        provider: 'AWS', aws_access_key_id: 'ABCD',
+        aws_secret_access_key: 'secret', region: 'fr-par'
+      )
+    end
+
+    it 'passes the endpoint with path style by default' do
+      opts = conn_options(endpoint: 'http://minio:9000')
+      opts[:endpoint].must_equal 'http://minio:9000'
+      opts[:path_style].must_equal true
+      opts[:region].must_equal 'fr-par'
+    end
+
+    it 'honors an explicit path_style: false' do
+      conn_options(endpoint: 'https://s3.example.com', path_style: false)[:path_style]
+        .must_equal false
+    end
+
+    it 'honors an explicit path_style: true' do
+      conn_options(endpoint: 'https://s3.example.com', path_style: true)[:path_style]
+        .must_equal true
+    end
+
+    it 'treats a blank endpoint as no endpoint' do
+      conn_options(endpoint: '').key?(:endpoint).must_equal false
+    end
+
+    it 'uses the local provider in test without endpoint' do
+      conn_options(env: 'test')[:provider].must_equal 'local'
+    end
+
+    it 'bypasses the local provider in test with an endpoint' do
+      conn_options(endpoint: 'http://minio:9000', env: 'test')[:provider]
+        .must_equal 'AWS'
+    end
+  end
+
   describe 'creating an S3 object' do
-    def ensure_s3_object_created
+    def ensure_s3_object_created(endpoint = nil)
       resource.stubs(:basename).returns('file')
       resource.stubs(:extension).returns('.ext')
       resource.stubs(:timestamp?).returns(false)
       agent_metadata.stubs(:to).returns('bucket/path/to')
+      agent_metadata.stubs(:endpoint).returns(endpoint)
       resource = s3.remote_resource
       resource.must_be_instance_of ElectricSheep::Resources::S3Object
       resource.bucket.must_equal 'bucket'
@@ -56,6 +112,11 @@ describe ElectricSheep::Transports::S3 do
     it 'uses the provided S3 region' do
       agent_metadata.stubs(:region).returns('eu-central-1')
       ensure_s3_object_created.region.must_equal 'eu-central-1'
+    end
+
+    it 'keeps the endpoint' do
+      agent_metadata.stubs(:region).returns nil
+      ensure_s3_object_created('http://minio:9000').endpoint.must_equal 'http://minio:9000'
     end
   end
 

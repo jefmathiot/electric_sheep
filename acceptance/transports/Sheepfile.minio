@@ -1,0 +1,45 @@
+# S3-compatible service (MinIO container, see docker-compose.yml)
+if File.basename(Dir.pwd)=='tmp'
+  # Cucumber features
+  working_directory File.expand_path('./')
+  minio_dummy = File.expand_path('dummy.file')
+  minio_large = File.expand_path('large.file')
+else
+  # Manual run
+  working_directory File.expand_path("tmp")
+  minio_dummy = File.expand_path('tmp/dummy.file')
+  minio_large = File.expand_path('tmp/large.file')
+end
+
+minio = {
+  using: "s3",
+  endpoint: ENV.fetch("MINIO_ENDPOINT", "http://127.0.0.1:9000"),
+  access_key_id: "sheep-access", secret_key: "sheep-secret-key",
+  region: "us-east-1"
+}
+
+job "minio-move-local-to-remote" do
+  resource "file", path: minio_dummy
+  move to: "acceptance/move-job", **minio
+end
+
+job "minio-copy-local-to-remote" do
+  resource "file", path: minio_dummy
+  copy to: "acceptance/copy-job", **minio
+end
+
+job "minio-copy-large-file" do
+  resource "file", path: minio_large
+  copy to: "acceptance/large-job", **minio
+end
+
+job "minio-copy-remote-to-local" do
+  resource "s3_object", bucket: "acceptance", path: "download-job/dummy.file",
+    endpoint: minio[:endpoint]
+  copy to: "localhost", **minio
+end
+
+job "minio-retention" do
+  resource "file", path: minio_dummy
+  move to: "acceptance/retention-job", keep: 2, **minio
+end

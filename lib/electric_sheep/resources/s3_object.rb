@@ -6,6 +6,7 @@ module ElectricSheep
       option :directory
       option :bucket, required: true
       option :region
+      option :endpoint
 
       def initialize(opts = {})
         if (path = opts.delete(:path))
@@ -20,8 +21,18 @@ module ElectricSheep
 
       def to_location
         Metadata::Pipe::Location.new(
-          [bucket, directory].compact.join('/'), region, :bucket
+          [bucket, directory].compact.join('/'), place, :bucket
         )
+      end
+
+      private
+
+      def place
+        return region if endpoint.blank?
+
+        URI.parse(endpoint.to_s).host || endpoint
+      rescue URI::InvalidURIError
+        endpoint
       end
     end
   end

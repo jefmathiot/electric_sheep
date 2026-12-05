@@ -19,3 +19,19 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+  minio:
+    # The minio/minio images are no longer published on Docker Hub: this is a
+    # frozen build of MinIO (2025.5.24), good enough for a test endpoint
+    image: bitnamilegacy/minio:2025.5.24
+    environment:
+      MINIO_ROOT_USER: sheep-access
+      MINIO_ROOT_PASSWORD: sheep-secret-key
+      MINIO_DEFAULT_BUCKETS: acceptance
+    ports:
+      # MINIO_PORT= (empty) publishes on a random port
+      - "127.0.0.1:${MINIO_PORT-9000}:9000"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

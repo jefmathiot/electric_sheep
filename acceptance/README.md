@@ -12,6 +12,7 @@ MongoDB). Nothing is installed on your machine besides the container.
 * On the local machine (the "master"): `gpg`, `age`, `rsync` and `rclone`
   (`sudo apt install gnupg age rsync rclone`); `run.sh` checks them
 * Free local port 8099 for the HTTP capture service (`HOOK_PORT` to change)
+* Free local port 9000 for the MinIO S3-compatible service (`MINIO_PORT` to change)
 
 ## Run everything
 

@@ -6,7 +6,7 @@ describe ElectricSheep::Resources::S3Object do
   include Support::Files::Extended
 
   it do
-    defines_options :directory, :bucket, :region
+    defines_options :directory, :bucket, :region, :endpoint
     requires :bucket
   end
 
@@ -32,5 +32,13 @@ describe ElectricSheep::Resources::S3Object do
     location.id.must_equal 'my-bucket/directory'
     location.location.must_equal 'us-east-1'
     location.type.must_equal :bucket
+  end
+
+  it 'shows the endpoint host instead of the region in its location' do
+    location = subject.new(
+      bucket: 'my-bucket', region: 'fr-par',
+      endpoint: 'https://s3.fr-par.scw.cloud'
+    ).to_location
+    location.location.must_equal 's3.fr-par.scw.cloud'
   end
 end
