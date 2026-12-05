@@ -47,8 +47,12 @@ jobs:
       - name: Checksums
         working-directory: dist
         run: |
-          ls -1 *.deb
           [ "$(ls -1 *.deb | wc -l)" -eq 4 ] || { echo "Expected 4 packages"; exit 1; }
+          # GitHub replaces "~" by "." in release asset names: rename first so
+          # that SHA256SUMS matches the downloaded files. dpkg reads the version
+          # from the package itself, the file name does not matter.
+          for f in *.deb; do mv "$f" "${f//\~/.}"; done
+          ls -1 *.deb
           sha256sum *.deb > SHA256SUMS
           cat SHA256SUMS
       - name: Create the GitHub release
@@ -62,11 +66,12 @@ jobs:
           ## Installation
 
           Download the package matching your distribution (`bookworm`: Debian 12,
-          `trixie`: Debian 13, `jammy`: Ubuntu 22.04, `noble`: Ubuntu 24.04), check it
-          against `SHA256SUMS`, then:
+          `trixie`: Debian 13, `jammy`: Ubuntu 22.04, `noble`: Ubuntu 24.04) and
+          `SHA256SUMS`, then:
 
           ```
-          sudo apt install ./electric-sheep_<version>~<codename>_amd64.deb
+          sha256sum --check --ignore-missing SHA256SUMS
+          sudo apt install ./electric-sheep_<version>-1.<codename>_amd64.deb
           ```
           NOTES
           flags=()
