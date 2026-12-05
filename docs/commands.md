@@ -141,29 +141,37 @@ no key needs to be installed there, and `gpg` must exist on that host.
 | `public_key` | Override the public key file (read on the master). Defaults to the global `encrypt with:` value. |
 | `delete_source` | Remove the unencrypted input. |
 
-See [secrets](secrets.md) for decryption.
+See [encryption](secrets.md) for decryption. For age, see [`age_encrypt`](#age_encrypt).
 
 ## age_encrypt
 
 Encrypts a file with [age](https://age-encryption.org), using public keys
-(recipients) only: no secret is needed on the host, and `age` must be installed
-there. At least one of `recipients` or `recipients_file` is required, otherwise
-the command fails.
+(recipients) only: no secret is needed on the host. The `age` binary must be
+installed on the host where the command runs (`apt install age`), otherwise the
+job fails with a `Missing tool "age"` error. The output is the input name with
+`.age` appended (`dump.sql.tar.zst` becomes `dump.sql.tar.zst.age`).
 
-| Option | Description |
-|---|---|
-| `recipients` | An age public key (`age1...`) or SSH public key, or an array of them (`-r`). |
-| `recipients_file` | Path to a file listing recipients, on the host running the command (`-R`). |
-| `armor` | When true, produces ASCII-armored output (`-a`). |
-| `delete_source` | Remove the unencrypted input. |
+| Option | Required | Default | Description |
+|---|---|---|---|
+| `recipients` | one of `recipients` / `recipients_file` | | An age public key (`age1...`) or SSH public key (`ssh-ed25519 ...`, `ssh-rsa ...`), or an array of them (`age -r`). |
+| `recipients_file` | one of `recipients` / `recipients_file` | | Path to a file listing recipients, on the host running the command (`age -R`). Can be combined with `recipients`. |
+| `armor` | no | `false` | Produce ASCII-armored text output (`age -a`). |
+| `delete_source` | no | `false` | Remove the unencrypted input. |
+
+With neither `recipients` nor `recipients_file`, the command fails with
+`age_encrypt requires at least one of the "recipients" or "recipients_file"
+options`.
 
 ```ruby
-age_encrypt recipients: "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p",
+age_encrypt recipients: ["age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p",
+                         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... ops"],
             delete_source: true
 ```
 
-Decrypt with the matching identity: `age -d -i key.txt -o dump.sql.tar.zst
-dump.sql.tar.zst.age`.
+Decrypt with the `age` binary, not with `electric_sheep decrypt` (GPG only):
+`age -d -i key.txt -o dump.sql.tar.zst dump.sql.tar.zst.age`. Key generation,
+SSH keys, multiple recipients and restore steps are covered in
+[encryption](secrets.md#encrypting-with-age).
 
 ## Chaining example
 

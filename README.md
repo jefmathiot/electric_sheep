@@ -20,7 +20,7 @@ notifications tell you whether each job succeeded.
 - Notifications: e-mail, webhooks (Slack, Discord, Teams, generic JSON) and
   dead man's switch pings (healthchecks.io, Uptime Kuma), with `on:` conditions
   (`:failure`, `:success`, `:change`).
-- GPG encryption of backups and of secrets stored in the Sheepfile.
+- Encryption of backups with GPG or age, and of secrets stored in the Sheepfile (GPG).
 - Built-in scheduler (hourly, daily, weekly, monthly, cron) with a daemon mode.
 - Ed25519, ECDSA and RSA SSH keys, strict or standard host key checking.
 - Debian/Ubuntu packages with an embedded Ruby.
@@ -74,7 +74,7 @@ See [docs/installation.md](docs/installation.md).
 - [Retention](docs/retention.md)
 - [Notifications](docs/notifications.md)
 - [Scheduling](docs/scheduling.md)
-- [Secrets and encryption](docs/secrets.md)
+- [Encryption (GPG and age)](docs/secrets.md)
 - [SSH](docs/ssh.md)
 - [Development](docs/development.md)
 

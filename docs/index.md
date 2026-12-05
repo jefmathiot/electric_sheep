@@ -26,7 +26,7 @@ produced by the previous one (e.g. a database becomes a `.sql` file, then a
 
 **Shell and commands.** A `remotely` (over SSH, as a given user) or `locally`
 block is a shell. Inside it you list commands (`mysql_dump`, `tar_gz`,
-`encrypt`...), executed in order. See [commands](commands.md).
+`encrypt`, `age_encrypt`...), executed in order. See [commands](commands.md).
 
 **Transport.** A `copy` or `move` step that sends the current resource to
 another host (`scp`, `sftp`, `rsync`), an rclone remote or an S3 bucket (`s3`).
@@ -65,4 +65,4 @@ If a step fails, the job stops, the failure is logged and notifiers still run
 ## Where to go next
 
 [Installation](installation.md), [Retention](retention.md), [Getting started](getting-started.md),
-[CLI](cli.md), [Sheepfile reference](sheepfile.md).
+[CLI](cli.md), [Sheepfile reference](sheepfile.md), [Encryption (GPG and age)](secrets.md).

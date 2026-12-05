@@ -23,7 +23,8 @@ gpg --export backups@example.com > backup_public.gpg
 ```
 
 Keep the private key safe and offline. Only the public key is needed by the
-master. See [secrets](secrets.md).
+master. See [encryption](secrets.md). To use age instead of GPG, see
+[encrypting with age](secrets.md#encrypting-with-age).
 
 ## 3. Write the Sheepfile
 
@@ -97,4 +98,4 @@ tar xzf app.tar.gz
 ## Keep secrets out of the Sheepfile
 
 Replace plain credentials with `encrypted("...")` values; see
-[secrets](secrets.md).
+[encryption and secrets](secrets.md).
