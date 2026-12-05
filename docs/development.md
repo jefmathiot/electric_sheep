@@ -2,7 +2,7 @@
 
 ## Setup
 
-Requires Ruby >= 3.2 (the repository pins its version in `.ruby-version`).
+Requires Ruby >= 3.3 (the repository pins its version in `.ruby-version`).
 
 ```
 bundle install

@@ -62,7 +62,7 @@ keeps `/etc/electric_sheep`, `/var/lib/electric_sheep` and the system user.
 
 ## From source (gem)
 
-Requires Ruby >= 3.2.
+Requires Ruby >= 3.3.
 
 ```
 git clone https://github.com/servebox/electric_sheep.git
