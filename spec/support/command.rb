@@ -78,13 +78,13 @@ module Support
         describe 'executing the command' do
           let(:seq) { sequence('command_exec') }
           let(:output_ext) { nil }
-          let(:command) { subject.new(job, logger, shell, input, metadata) }
+          let(:command) { subject.new(job, logger, shell, input, agent_metadata) }
 
           let(:job) do
             ElectricSheep::Metadata::Job.new(ElectricSheep::Config.new)
           end
 
-          [:logger, :shell, :host, :metadata].each do |m|
+          [:logger, :shell, :host, :agent_metadata].each do |m|
             let(m) { mock }
           end
 

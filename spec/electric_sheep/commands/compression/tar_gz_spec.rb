@@ -10,7 +10,7 @@ describe ElectricSheep::Commands::Compression::TarGz do
 
   def expects_log
     logger.expects(:info).in_sequence(seq).with(
-      regexp_matches(%r{^Compressing \/tmp\/some-\w+ to some-\w+.tar.gz$})
+      regexp_matches(%r{^Compressing /tmp/[\w.-]+ to [\w.-]+\.tar\.gz$})
     )
   end
 
@@ -25,9 +25,9 @@ describe ElectricSheep::Commands::Compression::TarGz do
 
         it "compresses the provided #{input_type}" do
           escapes input.path, output_path
-          metadata.expects(:delete_source).returns(delete_source)
+          agent_metadata.expects(:delete_source).returns(delete_source)
           if input_type == :directory
-            metadata.expects(:exclude).returns(exclude)
+            agent_metadata.expects(:exclude).returns(exclude)
           end
           escaped = exclude.map do |path|
             "escaped_#{path}".tap do |escaped_path|
@@ -56,4 +56,24 @@ describe ElectricSheep::Commands::Compression::TarGz do
   describe_compression :file, true
   describe_compression :directory, true
   describe_compression :directory, true, %w(file1 file2)
+
+  describe 'with a file having an extension' do
+    executing do
+      let(:output_name) { 'dump-20140605-040302' }
+      let(:output_ext) { '.sql.tar.gz' }
+      let(:output_type) { :file }
+      let(:input) { file('/tmp/dump.sql') }
+
+      it 'keeps the original extension' do
+        escapes input.path, output_path
+        agent_metadata.expects(:delete_source).returns(false)
+        shell.expects(:expand_path).at_least(1).with(input.path)
+             .returns(input.path)
+        expects_stat(:file, input, 4096)
+        ensure_execution(
+          "cd /tmp; tar -cvzf #{safe_output_path} dump.sql 1>&2"
+        )
+      end
+    end
+  end
 end

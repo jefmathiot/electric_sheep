@@ -102,7 +102,7 @@ describe ElectricSheep::Util::SshHostKeys do
       end
       ElectricSheep::Spawn
         .expects(:exec)
-        .with(regexp_matches(/ssh-keygen -R -f .* #{hostname}/), logger)
+        .with(regexp_matches(/ssh-keygen -f .* -R #{hostname}/), logger)
         .returns(result)
     end
 
@@ -117,8 +117,9 @@ describe ElectricSheep::Util::SshHostKeys do
       end
     end
 
-    def expects_key_replacement(hostnames, success = true, force = false)
-      STDIN.expects(:gets).returns('Y') unless force
+    def expects_key_replacement(hostnames, success = true, force = false,
+                                answer = "Y\n")
+      STDIN.expects(:gets).returns(answer) unless force
       hostnames.each do |hostname|
         expects_key_removal hostname, success
       end
@@ -146,6 +147,13 @@ describe ElectricSheep::Util::SshHostKeys do
 
       it 'replaces the keys' do
         expects_key_replacement(%w(host.one.tld host.two.tld))
+      end
+
+      %W[y\n \n].each do |answer|
+        it "replaces the keys when answering #{answer.inspect}" do
+          expects_key_replacement(%w(host.one.tld host.two.tld), true, false,
+                                  answer)
+        end
       end
 
       it 'warns if it is not able to remove keys' do

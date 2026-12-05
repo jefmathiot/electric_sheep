@@ -1,61 +1,8 @@
-# encoding: utf-8
-
 require 'spec_helper'
 require 'net/ssh/test'
 
 describe ElectricSheep::Interactors::SshInteractor do
   include Net::SSH::Test
-
-  module Net
-    module SSH
-      module Test
-        # Avoid Net::SSH::Test::Extensions to collide with Coveralls
-        class << self
-          def remove_io_aliases
-            ::IO.class_eval <<-EOF
-                class << self
-                  alias_method :select, :select_for_real
-                end
-              EOF
-          end
-
-          def create_io_aliases
-            ::IO.class_eval <<-EOF
-              class << self
-                  alias_method :select_for_real, :select
-                  alias_method :select, :select_for_test
-                end
-              EOF
-          end
-        end
-
-        remove_io_aliases
-
-        class Kex
-          def exchange_keys
-            result = Net::SSH::Buffer.from(:byte, NEWKEYS)
-            @connection.send_message(result)
-
-            buffer = @connection.next_message
-            unless buffer.type == NEWKEYS
-              raise Net::SSH::Exception, 'expected NEWKEYS'
-            end
-
-            {
-              session_id: 'abc-xyz',
-              # :server_key        => OpenSSL::PKey::RSA.new(512),
-              shared_secret: OpenSSL::BN.new('1234567890', 10),
-              hashing_algorithm: OpenSSL::Digest::SHA1
-            }
-          end
-        end
-      end
-    end
-  end
-
-  before do
-    Net::SSH::Test.create_io_aliases
-  end
 
   let(:logger) { mock }
   let(:ssh_options) { ElectricSheep::Metadata::SshOptions.new }
@@ -75,10 +22,6 @@ describe ElectricSheep::Interactors::SshInteractor do
       job.stubs(:id).returns('my-job')
       job.stubs(:config).returns(config)
     end
-  end
-
-  after do
-    Net::SSH::Test.remove_io_aliases
   end
 
   describe 'selecting the private key' do
@@ -132,8 +75,7 @@ describe ElectricSheep::Interactors::SshInteractor do
       ElectricSheep::Interactors::SshInteractor::PrivateKey
         .expects(:from_file).with(nil).at_least_once.returns(nil)
       ElectricSheep::Interactors::SshInteractor::PrivateKey
-        .expects(:from_file).with('~/.ssh/id_rsa')
-        .returns(ssh_key_data)
+        .expects(:default_key).returns(ssh_key_data)
       interactor.send(:private_key)
                 .must_equal ssh_key_data
     end
@@ -156,22 +98,23 @@ describe ElectricSheep::Interactors::SshInteractor do
 
     let :default_options do
       { port: 22, keys_only: true, auth_methods: ['publickey'],
-        key_data: 'SECRET',
+        keys: [], key_data: ['SECRET'], non_interactive: true,
         user_known_hosts_file: File.expand_path('~/.ssh/known_hosts'),
-        paranoid: :very }
+        verify_host_key: :accept_new }
     end
 
     def self.expecting_ssh_session
       before do
         ElectricSheep::Interactors::SshInteractor::PrivateKey
-          .expects(:get_key)
-          .with('SECRET', :private)
-          .returns(pk = mock)
-        pk.expects(:export).returns('SECRET')
+          .expects(:validate!)
+          .with('SECRET')
+          .returns('SECRET')
         Net::SSH
           .expects(:start)
           .with('host.tld', 'johndoe', options)
-          .returns(connection)
+          .returns(
+            Net::SSH::Test::Extensions::IO.with_test_extension { connection }
+          )
         job.expects(:private_key_data).returns('SECRET')
         ElectricSheep::Helpers::Directories
           .any_instance
@@ -181,7 +124,7 @@ describe ElectricSheep::Interactors::SshInteractor do
 
     describe 'with specific SSH options' do
       let :options do
-        default_options.merge(paranoid: :secure,
+        default_options.merge(verify_host_key: :always,
                               user_known_hosts_file: '/path/to/known_hosts')
       end
 
@@ -193,7 +136,9 @@ describe ElectricSheep::Interactors::SshInteractor do
       expecting_ssh_session
 
       it 'starts the session using the specific options' do
-        interactor.in_session
+        Net::SSH::Test::Extensions::IO.with_test_extension do
+          interactor.in_session
+        end
       end
     end
 
@@ -382,72 +327,61 @@ describe ElectricSheep::Interactors::SshInteractor do
 end
 
 describe ElectricSheep::Interactors::SshInteractor::PrivateKey do
-  describe 'getting a key from the file system' do
-    let(:ssh_key_data) { 'ssh-rsa XXXXXXX' }
-    let(:pem_key_data) do
-      "-----BEGIN RSA PUBLIC KEY-----\n" \
-      "XXXXXX\n" \
-      '-----END RSA PUBLIC KEY-----'
-    end
-    let(:not_a_key_data) { '¯\_(ツ)_/¯' }
+  def generate_key(type, *args)
+    dir = Dir.mktmpdir
+    path = File.join(dir, 'key')
+    system('ssh-keygen', '-q', '-t', type, '-f', path, *args,
+           exception: true)
+    File.read(path)
+  ensure
+    FileUtils.rm_rf(dir)
+  end
 
-    let(:spawn) do
-      ElectricSheep::Spawn
-    end
-
-    def expects_open_ssl(check)
-      OpenSSL::PKey::RSA.expects(:new).with(pem_key_data).returns(key = mock)
-      key.expects(check).returns(true)
-      key
-    end
-
-    it 'raises if the key is of the wrong type' do
-      OpenSSL::PKey::RSA.expects(:new).with(key_data = mock).returns(key = mock)
-      subject.expects(:convert_to_pem).with(key_data).returns(key_data)
-      key.expects(:private?).returns(false)
-      ex = -> { subject.get_key(key_data, :private) }.must_raise RuntimeError
-      ex.message.must_match(/^Not a private key/)
-    end
-
-    it 'raises if keyfile is not found' do
-      ex = -> { subject.get_key(not_a_key_data, :private) }
-           .must_raise RuntimeError
-      ex.message.must_match(/^Key file format not supported/)
-    end
-
-    describe 'with an SSH key' do
-      def expects_conversion(status)
-        spawn
-          .expects(:exec)
-          .with("ssh-keygen -f /dev/stdin -e -m pem <<<$(echo #{ssh_key_data})")
-          .returns(out: pem_key_data, err: 'An error', exit_status: status)
-      end
-
-      it 'converts the key to the PEM format' do
-        expects_conversion(0)
-        key = expects_open_ssl(:public?)
-        subject.get_key(ssh_key_data, :public).must_equal key
-      end
-
-      it 'raises if it was unable to convert to PEM' do
-        expects_conversion(1)
-        ex = lambda do
-          subject.get_key(ssh_key_data, :private)
-        end.must_raise RuntimeError
-        ex.message.must_match(/Unable to convert private key/)
+  describe 'validating a key' do
+    [
+      ['ed25519', []],
+      ['ecdsa', []],
+      ['rsa', []],
+      ['rsa', %w(-m PEM)]
+    ].each do |type, args|
+      it "accepts a #{type} key #{args.join(' ')}" do
+        key = generate_key(type, '-N', '', *args)
+        subject.validate!(key).must_equal key
       end
     end
 
-    it 'uses a key in the PEM format without converting it' do
-      key = expects_open_ssl(:public?)
-      subject.get_key(pem_key_data, :public).must_equal key
+    it 'rejects a passphrase-protected key' do
+      key = generate_key('ed25519', '-N', 'secret')
+      ex = -> { subject.validate!(key) }
+           .must_raise ElectricSheep::SheepException
+      ex.message.must_match(/Unable to load the SSH private key/)
     end
 
-    it 'raises if the key format is unknown' do
-      ex = lambda do
-        subject.get_key(not_a_key_data, :whatever)
-      end.must_raise RuntimeError
-      ex.message.must_match(/Key file format not supported/)
+    it 'rejects garbage' do
+      ex = -> { subject.validate!('¯\_(ツ)_/¯') }
+           .must_raise ElectricSheep::SheepException
+      ex.message.must_match(/Unable to load the SSH private key/)
+    end
+
+    it 'rejects a missing key' do
+      ex = -> { subject.validate!(nil) }
+           .must_raise ElectricSheep::SheepException
+      ex.message.must_match(/No SSH private key found/)
+    end
+  end
+
+  describe 'reading keys from the file system' do
+    it 'raises if the keyfile does not exist' do
+      ex = -> { subject.from_file('/does/not/exist') }.must_raise RuntimeError
+      ex.message.must_match(/Key file not found/)
+    end
+
+    it 'picks the first existing default key' do
+      File.stubs(:exist?).returns(false)
+      File.stubs(:exist?).with(File.expand_path('~/.ssh/id_ecdsa'))
+          .returns(true)
+      subject.expects(:from_file).with('~/.ssh/id_ecdsa').returns('KEY')
+      subject.default_key.must_equal 'KEY'
     end
   end
 end

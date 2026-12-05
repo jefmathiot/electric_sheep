@@ -5,7 +5,7 @@ module ElectricSheep
     class Template
       def initialize(type)
         # Trim mode omit newline for lines starting with <% and ending in %>
-        @renderer = ERB.new(template(type), nil, '<>')
+        @renderer = ERB.new(template(type), trim_mode: '<>')
       end
 
       def render(context)
@@ -15,8 +15,7 @@ module ElectricSheep
       protected
 
       def template(type)
-        path = File.join(ElectricSheep.template_path, type)
-        path << '.erb'
+        path = "#{File.join(ElectricSheep.template_path, type)}.erb"
         raise "Unable to find template #{path}" unless File.exist?(path)
         File.read path
       end
@@ -57,11 +56,15 @@ module ElectricSheep
         end
 
         def asset(path)
+          resolver = @context[:asset_resolver]
+          return resolver.call(path) if resolver
           "#{assets_url}/#{path}"
         end
 
         def partial(basename, context)
-          Template.new(basename).render(context.merge(assets_url: assets_url))
+          Template.new(basename).render(
+            context.merge(@context.slice(:assets_url, :asset_resolver))
+          )
         end
 
         # Access to the private binding method

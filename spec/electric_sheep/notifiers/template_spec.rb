@@ -53,6 +53,12 @@ describe ElectricSheep::Notifiers::Template do
     end
 
     describe 'providing helpers' do
+      it 'delegates asset paths to the resolver' do
+        resolver = ->(path) { "cid:#{path}" }
+        subject.new(asset_resolver: resolver).asset('asset.png')
+               .must_equal 'cid:asset.png'
+      end
+
       it 'creates path to assets' do
         subject.new(assets_url: 'http://assets.host.tld')
                .asset('asset.png')

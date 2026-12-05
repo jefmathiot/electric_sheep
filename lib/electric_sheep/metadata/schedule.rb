@@ -1,4 +1,4 @@
-require 'parse-cron'
+require 'fugit'
 
 module ElectricSheep
   module Metadata
@@ -54,8 +54,16 @@ module ElectricSheep
 
         def update!
           bow = Time.now.at_beginning_of_week(:sunday)
-          @scheduled_at = at_time(bow).in(DAYS.find_index(option(:on)).days)
+          @scheduled_at = at_time(bow).in(day_index.days)
           @scheduled_at = @scheduled_at.in(1.week) if @scheduled_at < Time.now
+        end
+
+        private
+
+        def day_index
+          DAYS.find_index(option(:on).to_s.downcase) ||
+            raise(SheepException, "Invalid day \"#{option(:on)}\" for weekly " \
+                                  "schedule, expected one of #{DAYS.join(', ')}")
         end
       end
 
@@ -85,8 +93,15 @@ module ElectricSheep
         option :expression, required: true
 
         def update!
-          @parser ||= CronParser.new(expression)
-          @scheduled_at = @parser.next(Time.now)
+          @parser ||= parse_expression
+          @scheduled_at = @parser.next_time(Time.now).to_t
+        end
+
+        private
+
+        def parse_expression
+          Fugit::Cron.parse(expression) ||
+            raise(SheepException, "Invalid cron expression \"#{expression}\"")
         end
       end
     end

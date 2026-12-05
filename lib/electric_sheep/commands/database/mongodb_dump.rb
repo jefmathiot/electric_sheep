@@ -31,13 +31,13 @@ module ElectricSheep
             "mongodump -d #{shell.safe(db)}",
             " -o #{shell.safe(shell.expand_path(dump.path))}"
           ].concat(credentials(user, password))
-           .<< ' &> /dev/null'
+           .<< ' > /dev/null 2>&1'
         end
 
         def database_size_cmd(db, user, password)
-          ["mongo #{shell.safe(db)}"]
+          ["mongosh #{shell.safe(db)}"]
             .concat(credentials(user, password))
-            .<< " --quiet --eval 'printjson(db.stats())'"
+            .<< " --quiet --eval 'JSON.stringify(db.stats())'"
         end
 
         def credentials(user, password)

@@ -15,6 +15,13 @@ module ElectricSheep
       file_system_resource(:directory, host, opts)
     end
 
+    # Appends a suffix to the input extension, so that the original format
+    # stays visible (e.g. "dump.sql" becomes "dump.sql.tar.gz").
+    def appended_extension(suffix)
+      original = input.extension if input.respond_to?(:extension)
+      "#{original}#{suffix}"
+    end
+
     def file_system_resource(type, host, opts = {})
       Resources.const_get(type.to_s.camelize).new(
         {

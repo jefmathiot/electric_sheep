@@ -47,7 +47,7 @@ describe ElectricSheep::Commands::Database::PostgreSQLDump do
 
   def stub_metadata(options = {})
     [:user, :password, :sudo_as, :login_host, :exclude_tables].each do |attr|
-      metadata.stubs(attr).returns(options[attr])
+      agent_metadata.stubs(attr).returns(options[attr])
     end
   end
 
@@ -62,7 +62,7 @@ describe ElectricSheep::Commands::Database::PostgreSQLDump do
 
     describe 'not excluding tables' do
       before do
-        metadata.stubs(:exclude_tables).returns(nil)
+        agent_metadata.stubs(:exclude_tables).returns(nil)
       end
 
       it 'executes the backup command' do

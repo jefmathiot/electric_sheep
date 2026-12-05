@@ -9,8 +9,9 @@ module ElectricSheep
         option :exclude
 
         def perform!
-          logger.info "Compressing #{input.path} to #{input.basename}.tar.gz"
-          file_resource(host, extension: '.tar.gz').tap do |archive|
+          extension = appended_extension('.tar.gz')
+          logger.info "Compressing #{input.path} to #{input.basename}#{extension}"
+          file_resource(host, extension: extension).tap do |archive|
             compress!(input_path, archive)
           end
         end

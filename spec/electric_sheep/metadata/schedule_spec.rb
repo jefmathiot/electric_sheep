@@ -70,6 +70,16 @@ describe ElectricSheep::Metadata::Schedule do
     it 'defaults to midnight' do
       expects_scheduled_at({ on: 'thursday' }, Time.local(2014, 1, 2, 0, 0, 0))
     end
+
+    it 'accepts capitalized day names' do
+      expects_scheduled_at({ on: 'Thursday' }, Time.local(2014, 1, 2, 0, 0, 0))
+    end
+
+    it 'rejects unknown days' do
+      ex = -> { subject.new(on: 'caturday') }
+           .must_raise ElectricSheep::SheepException
+      ex.message.must_match(/Invalid day "caturday"/)
+    end
   end
 
   describe ElectricSheep::Metadata::Schedule::Monthly do

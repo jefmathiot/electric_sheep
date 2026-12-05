@@ -1,31 +1,19 @@
 require 'spec_helper'
 
 describe ElectricSheep::Spawn do
-  let(:child) { mock.tap { |m| m.expects(:status).returns(127) } }
-  let(:cmd) { 'echo "" > /dev/null' }
-
-  before do
-    POSIX::Spawn::Child.expects(:new).with(cmd).returns(child)
+  it 'returns empty outputs' do
+    subject.exec('true').must_equal(out: '', err: '', exit_status: 0)
   end
 
-  it 'returns the default output' do
-    child.expects(:out).returns nil
-    child.expects(:err).returns nil
-    subject.exec(cmd).must_equal(out: '', err: '', exit_status: 127)
+  it 'returns the exit status' do
+    subject.exec('exit 3')[:exit_status].must_equal 3
   end
 
   describe 'with an stdout' do
-    let(:expected_result) do
-      { out: 'x', err: '', exit_status: 127 }
-    end
-
-    before do
-      child.expects(:out).at_least_once.returns "x\n"
-      child.expects(:err).returns nil
-    end
+    let(:cmd) { 'echo x' }
 
     it 'adds the stdout in return hash' do
-      subject.exec(cmd).must_equal expected_result
+      subject.exec(cmd).must_equal(out: 'x', err: '', exit_status: 0)
     end
 
     it 'logs the stdout' do
@@ -36,17 +24,13 @@ describe ElectricSheep::Spawn do
   end
 
   describe 'with an stderr' do
-    let(:expected_result) do
-      { out: '', err: 'y', exit_status: 127 }
-    end
-
-    before do
-      child.expects(:out).returns nil
-      child.expects(:err).at_least_once.returns "y\n"
-    end
-
     it 'adds the stderr in the return hash' do
-      subject.exec(cmd).must_equal expected_result
+      subject.exec('echo y >&2; exit 1')
+             .must_equal(out: '', err: 'y', exit_status: 1)
     end
+  end
+
+  it 'runs the command through a shell' do
+    subject.exec('echo "a b" | tr a c')[:out].must_equal 'c b'
   end
 end

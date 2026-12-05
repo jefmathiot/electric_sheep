@@ -11,7 +11,7 @@ module ElectricSheep
 
       def perform!
         logger.info "Encrypting \"#{input.basename}\""
-        file_resource(host, extension: '.gpg').tap do |output|
+        file_resource(host, extension: appended_extension('.gpg')).tap do |output|
           copy_key do |keyfile|
             encrypt(input, output, keyfile)
           end

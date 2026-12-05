@@ -1,5 +1,4 @@
 require 'electric_sheep/version'
-require 'git_rev'
 require 'active_support'
 require 'active_support/core_ext'
 
@@ -57,9 +56,11 @@ module ElectricSheep
     private
 
     def git_rev
-      GitRev::Sha.new.short
-      # Not a git repository
-    rescue
+      Dir.chdir(gem_path) do
+        sha = `git rev-parse --short=7 HEAD 2>/dev/null`.chomp
+        sha.empty? ? '-' * 7 : sha
+      end
+    rescue StandardError
       '-' * 7
     end
   end

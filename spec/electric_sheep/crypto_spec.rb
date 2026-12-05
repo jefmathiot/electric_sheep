@@ -35,7 +35,8 @@ describe ElectricSheep::Crypto::GPG do
   end
 
   def expects_keyid(type)
-    options = '--batch --with-colons --fixed-list-mode --keyid-format 0xlong'
+    options = '--batch --with-colons --fixed-list-mode --keyid-format 0xlong ' \
+              '--import-options show-only --import'
     expects_exec(%r{^gpg #{options} \/#{keyfile}},
                  exit_status: 0, out: "\n#{type}::::KEYID\n")
   end
