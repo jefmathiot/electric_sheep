@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    electric_sheep (0.8.0.rc1)
+    electric_sheep (1.0.0)
       activesupport (>= 7.1, < 9)
       bcrypt_pbkdf (~> 1.1)
       colorize (~> 1.1)

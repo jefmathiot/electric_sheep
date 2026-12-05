@@ -3,7 +3,7 @@
 Items in **Done** are implemented for the next version; the others are
 ideas, roughly ordered by value.
 
-## Done in 0.8.0
+## Done in 1.0.0
 
 ### Reliability
 - [x] **Retention**: prune old backups at the destination after a copy/move
@@ -25,15 +25,18 @@ ideas, roughly ordered by value.
 - [x] `sftp`
 - [x] `rsync` (over SSH)
 - [x] `rclone` (70+ storage backends)
+- [x] S3-compatible endpoints (`endpoint`, `path_style`): MinIO, Scaleway, OVH,
+      Backblaze B2, Cloudflare R2.
 
 ### Notifiers
 - [x] `webhook`: JSON POST (Slack, Mattermost, Teams, Discord, Google Chat…).
 
 ## Ideas
 
-### Transports
-- [ ] S3-compatible endpoints (`endpoint`, `path_style`): MinIO, Scaleway, OVH,
-      Backblaze B2, Cloudflare R2.
+### Tests
+- [ ] Replace the `bitnamilegacy/minio` image used by the acceptance tests
+      (the official `minio/minio` image is no longer published on Docker Hub)
+      by a maintained S3-compatible server.
 
 ### Databases and commands
 - [ ] `pg_dumpall --globals-only` (roles and tablespaces).

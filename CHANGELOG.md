@@ -1,8 +1,10 @@
 # Changelog
 
-Please notice we'll use semantic versioning as of 1.0.0.
+This project follows [semantic versioning](https://semver.org) since 1.0.0.
 
-## 0.8.0 - Unreleased
+## 1.0.0 - 2026-12-05
+
+The features below were first published for testing as 0.8.0.rc1.
 
 ### Added
 
@@ -19,6 +21,9 @@ Please notice we'll use semantic versioning as of 1.0.0.
   `:change`) on every notifier.
 * Retention: `keep:` option on `copy` and `move` to prune old backups at the
   destination (see `docs/retention.md`).
+* S3-compatible services (MinIO, Scaleway, OVH, Backblaze B2, Cloudflare R2,
+  Wasabi, Garage...): `endpoint` and `path_style` (default `true` with an
+  endpoint) options on the `s3` transport, `endpoint` on `s3_object`.
 * Commands and transports check the external tools they need (`age`,
   `redis-cli`, `rsync`, `rclone`…) on the host where they run, and fail
   with a message listing the missing tools and their Debian/Ubuntu packages.
