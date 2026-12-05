@@ -1,0 +1,82 @@
+# Local working directory
+if File.basename(Dir.pwd)=='tmp'
+  # Cucumber features
+  working_directory File.expand_path('./')
+  ssh_key=File.join('../', 'acceptance', 'ssh', 'id_ed25519')
+  dummy = File.expand_path('dummy.file')
+  special = File.expand_path('dummy *.file')
+  dummy_directory= File.expand_path('dummy-directory')
+  special_directory= File.expand_path('dummy *directory')
+else
+  # Manual run
+  working_directory File.expand_path("tmp")
+  ssh_key='./acceptance/ssh/id_ed25519'
+  dummy = File.expand_path('tmp/dummy.file')
+  special = File.expand_path('tmp/dummy *.file')
+  special_directory= File.expand_path('tmp/dummy *directory')
+end
+
+###############################################################################
+## RSYNC
+job "rsync-move-local-to-remote", private_key: ssh_key do
+  resource "file", path: dummy
+  move to: "main-host", using: "rsync", as: "sheep"
+end
+
+job "rsync-failure", private_key: ssh_key do
+  resource "file", path: 'tmp/fail.file'
+  move to: "main-host", using: "rsync", as: "sheep"
+end
+
+job "rsync-copy-local-to-remote", private_key: ssh_key do
+  resource "file", path: dummy
+  copy to: "main-host", using: "rsync", as: "sheep"
+end
+
+job "rsync-copy-remote-to-local", private_key: ssh_key do
+  resource "file", path: "dummy.file", host: "main-host"
+  copy to: "localhost", using: "rsync", as: "sheep"
+end
+
+job "rsync-move-remote-to-local", private_key: ssh_key do
+  resource "file", path: "dummy.file", host: "main-host"
+  move to: "localhost", using: "rsync", as: "sheep"
+end
+
+job "rsync-copy-and-move", private_key: ssh_key do
+  resource "file", path: dummy
+  copy to: "main-host", using: "rsync", as: "sheep"
+  move to: "backup-store", using: "rsync", as: "sheep"
+end
+
+job "rsync-move-directory-local-to-remote", private_key: ssh_key do
+  resource "directory", path: dummy_directory
+  move to: "main-host", using: "rsync", as: "sheep"
+end
+
+job "rsync-copy-directory-local-to-remote", private_key: ssh_key do
+  resource "directory", path: dummy_directory
+  copy to: "main-host", using: "rsync", as: "sheep"
+end
+
+job "rsync-move-directory-remote-to-local", private_key: ssh_key do
+  resource "directory", path: "dummy-directory", host: "main-host"
+  move to: "localhost", using: "rsync", as: "sheep"
+end
+
+job "rsync-copy-directory-remote-to-local", private_key: ssh_key do
+  resource "directory", path: "dummy-directory", host: "main-host"
+  copy to: "localhost", using: "rsync", as: "sheep"
+end
+
+job "rsync-special-chars-directory", private_key: ssh_key do
+  resource "directory", path: special_directory
+  move to: "main-host", using: "rsync", as: "sheep"
+  move to: "localhost", using: "rsync", as: "sheep"
+end
+
+job "rsync-special-chars-file", private_key: ssh_key do
+  resource "file", path: special
+  move to: "main-host", using: "rsync", as: "sheep"
+  move to: "localhost", using: "rsync", as: "sheep"
+end

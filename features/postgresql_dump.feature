@@ -18,3 +18,7 @@ Feature: PostgreSQL Dump
   Scenario: Unknown database error
     Given I tell the sheep to work on failing job "postgresql-dump-unknown-db-fail"
     Then I am notified the pg_dump failed due to an unknown database
+
+  Scenario: Create a dump in the custom format
+    Given I tell the sheep to work on job "postgresql-dump-custom"
+    Then a custom format dump of the PostgreSQL database should have been created on the remote host

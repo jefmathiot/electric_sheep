@@ -1,0 +1,30 @@
+# Local working directory
+if File.basename(Dir.pwd)=='tmp'
+  # Cucumber features
+  working_directory File.expand_path('./')
+  ssh_key = File.join('../', 'acceptance', 'ssh', 'id_ed25519')
+else
+  # Manual run
+  working_directory File.expand_path("tmp")
+  ssh_key = './acceptance/ssh/id_ed25519'
+end
+
+# Test-only age key pair, committed on purpose (see acceptance/README.md)
+age_public_key = File.read(File.join(File.dirname(ssh_key), '..', 'age', 'public_key.txt')).strip
+
+###############################################################################
+## age
+job "age-encrypt", private_key: ssh_key do
+  resource "file", path: "dummy.file", host: "main-host"
+  remotely as: "sheep" do
+    age_encrypt recipients: age_public_key
+  end
+  move to: "localhost", using: "scp", as: "sheep"
+end
+
+job "age-encrypt-no-recipient", private_key: ssh_key do
+  resource "file", path: "dummy.file", host: "main-host"
+  remotely as: "sheep" do
+    age_encrypt
+  end
+end

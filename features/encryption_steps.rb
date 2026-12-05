@@ -50,3 +50,18 @@ end
 Given(/^a remote file containing private data in the job "(.*?)"$/) do |job|
   step "a remote file containing \"SECRET\" in the job \"#{job}\""
 end
+
+Then(/^the file should have been encrypted with age$/) do
+  encrypted = Dir.glob("tmp/#{@job}/dummy-*.age").first
+  expect(encrypted).not_to be_nil, 'encrypted file not found'
+  @age_file = File.expand_path(encrypted)
+  expect(File.binread(@age_file)).not_to include('SECRET')
+  expect(File.binread(@age_file)).to start_with('age-encryption.org/v1')
+end
+
+Then(/^I should be able to decrypt it with the age private key$/) do
+  identity = File.join(acceptance_dir, 'age', 'key.txt')
+  clear = `age -d -i #{Shellwords.escape(identity)} #{Shellwords.escape(@age_file)}`
+  expect($?.success?).to be(true), 'age failed to decrypt the file'
+  expect(clear).to match(/SECRET/)
+end

@@ -1,0 +1,69 @@
+# Local working directory
+if File.basename(Dir.pwd)=='tmp'
+  # Cucumber features
+  working_directory File.expand_path('./')
+  ssh_key = File.expand_path('../acceptance/ssh/id_ed25519')
+  dummy = File.expand_path('dummy.file')
+  dummy_directory = File.expand_path('dummy-directory')
+  special = File.expand_path('dummy *.file')
+else
+  # Manual run
+  working_directory File.expand_path("tmp")
+  ssh_key = File.expand_path('acceptance/ssh/id_ed25519')
+  dummy = File.expand_path('tmp/dummy.file')
+  dummy_directory = File.expand_path('tmp/dummy-directory')
+  special = File.expand_path('tmp/dummy *.file')
+end
+
+# rclone.conf is written by the features (it holds the absolute key path)
+rclone_conf = File.expand_path('rclone.conf', File.dirname(dummy))
+
+###############################################################################
+## rclone, "acceptance" being an sftp remote pointing at the target
+job "rclone-copy-local-to-remote" do
+  resource "file", path: dummy
+  copy to: "acceptance:/tmp/acceptance/rclone-copy-local-to-remote",
+       using: "rclone", config: rclone_conf
+end
+
+job "rclone-move-local-to-remote" do
+  resource "file", path: dummy
+  move to: "acceptance:/tmp/acceptance/rclone-move-local-to-remote",
+       using: "rclone", config: rclone_conf
+end
+
+job "rclone-copy-directory-local-to-remote" do
+  resource "directory", path: dummy_directory
+  copy to: "acceptance:/tmp/acceptance/rclone-copy-directory-local-to-remote",
+       using: "rclone", config: rclone_conf
+end
+
+job "rclone-special-chars-file" do
+  resource "file", path: special
+  move to: "acceptance:/tmp/acceptance/rclone-special-chars-file",
+       using: "rclone", config: rclone_conf
+end
+
+job "rclone-copy-remote-to-local" do
+  resource "rclone_object", remote: "acceptance",
+           path: "/tmp/acceptance/rclone-copy-remote-to-local/dummy.file"
+  copy to: "localhost", using: "rclone", config: rclone_conf
+end
+
+job "rclone-move-remote-to-local" do
+  resource "rclone_object", remote: "acceptance",
+           path: "/tmp/acceptance/rclone-move-remote-to-local/dummy.file"
+  move to: "localhost", using: "rclone", config: rclone_conf
+end
+
+job "rclone-copy-directory-remote-to-local" do
+  resource "rclone_object", remote: "acceptance", kind: "directory",
+           path: "/tmp/acceptance/rclone-copy-directory-remote-to-local/dummy-directory"
+  copy to: "localhost", using: "rclone", config: rclone_conf
+end
+
+job "rclone-failure" do
+  resource "file", path: File.expand_path("missing.file", File.dirname(dummy))
+  copy to: "acceptance:/tmp/acceptance/rclone-failure",
+       using: "rclone", config: rclone_conf
+end

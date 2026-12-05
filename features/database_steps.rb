@@ -41,3 +41,29 @@ end
 Then(/^I am notified the pg_dump failed due to an unknown database$/) do
   step 'the output should match /database "unknown" does not exist/'
 end
+
+Then(/^a custom format dump of the PostgreSQL database should have been created on the remote host$/) do
+  dump = "/tmp/acceptance/#{@job}/control*db-*-*.dump"
+  assert_remote_file_exists?(dump)
+  ssh_run_simple("pg_restore -l #{dump} | grep -E 'TABLE .* table1'", 10)
+end
+
+Then(/^the dump of the MySQL database should contain the stored procedure and the trigger$/) do
+  file = Dir.glob(File.join('tmp', @job, 'control *db*')).first
+  raise 'Dump not found' unless file
+  content = File.read(file)
+  expect(content).to match(/PROCEDURE [`"]?count_table1/)
+  expect(content).to match(/TRIGGER .*table1_before_insert/)
+end
+
+Then(/^a Redis dump should have been created on the remote host$/) do
+  dump = "/tmp/acceptance/#{@job}/redis-*-*.rdb"
+  assert_remote_file_exists?(dump)
+  ssh_run_simple("test -s #{dump}", 10)
+  ssh_run_simple("head -c 5 #{dump} | grep -q REDIS", 10)
+  ssh_run_simple("grep -aq 'value 7' #{dump}", 10)
+end
+
+Then(/^I am notified the Redis dump failed$/) do
+  step 'the output should match /Command terminated with exit status: [1-9]|Could not connect/'
+end

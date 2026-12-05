@@ -9,7 +9,9 @@ MongoDB). Nothing is installed on your machine besides the container.
 * Ruby and the project's bundle (`bundle install`)
 * Docker with the compose plugin
 * Free local port 2222 (the container's sshd is published on `127.0.0.1:2222`)
-* `gpg` on the local machine (used by the encryption features)
+* On the local machine (the "master"): `gpg`, `age`, `rsync` and `rclone`
+  (`sudo apt install gnupg age rsync rclone`); `run.sh` checks them
+* Free local port 8099 for the HTTP capture service (`HOOK_PORT` to change)
 
 ## Run everything
 
@@ -55,6 +57,7 @@ bundle exec bin/electric_sheep work -c acceptance/Sheepfile -j mysql-dump
   `operator` / `pseudorandom`
 * PostgreSQL: database `control*db`, role `operator` / `pseudorandom`
   (password login through `localhost`); `postgres` through `sudo -n -u postgres`
+* Redis (`redis-server` on 127.0.0.1, seeded keys), `zstd`, `rsync`, `age`
 * MongoDB (official repo), `mongodump` and `mongosh`: databases `control*db`
   and `controldb`
 
@@ -66,3 +69,9 @@ Fixtures are (re)created at every container start by `docker/target/fixtures.sh`
 keys committed on purpose**; both are authorized for `sheep`. Never reuse them.
 `run.sh` sets their mode to 600 (git does not preserve it); do the same if you
 run Cucumber without `run.sh`.
+
+## Other test-only material
+
+* `age/key.txt` / `age/public_key.txt`: committed age key pair (never reuse).
+* `docker/hook/server.py`: HTTP capture service (`GET /requests`) used by the
+  notifier features.

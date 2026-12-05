@@ -1,3 +1,6 @@
+# Throwaway known_hosts: the target host keys change whenever the image is rebuilt
+ssh known_hosts: "/tmp/electric_sheep_acceptance_known_hosts"
+
 # Both test keys are authorized for the "sheep" user on the target container.
 if File.basename(Dir.pwd)=='tmp'
   # Cucumber features

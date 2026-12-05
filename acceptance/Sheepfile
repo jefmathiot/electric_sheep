@@ -1,3 +1,6 @@
+# Throwaway known_hosts: the target host keys change whenever the image is rebuilt
+ssh known_hosts: "/tmp/electric_sheep_acceptance_known_hosts"
+
 host "main-host", hostname: "127.0.0.1",
   ssh_port: 2222,
   working_directory: "/tmp/acceptance"
@@ -8,3 +11,4 @@ host "backup-store", hostname: "127.0.0.1",
 
 load "commands"
 load "transports"
+load "notifiers"

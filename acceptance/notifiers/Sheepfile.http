@@ -1,0 +1,60 @@
+# Local working directory
+if File.basename(Dir.pwd)=='tmp'
+  # Cucumber features
+  working_directory File.expand_path('./')
+  ssh_key = File.join('../', 'acceptance', 'ssh', 'id_ed25519')
+  dummy = File.expand_path('dummy.file')
+else
+  # Manual run
+  working_directory File.expand_path("tmp")
+  ssh_key = './acceptance/ssh/id_ed25519'
+  dummy = File.expand_path('tmp/dummy.file')
+end
+
+hook = "http://127.0.0.1:#{ENV.fetch('HOOK_PORT', '8099')}"
+
+###############################################################################
+## Webhook
+job "webhook-success", private_key: ssh_key do
+  resource "file", path: dummy
+  copy to: "main-host", using: "scp", as: "sheep"
+  notify via: "webhook", url: "#{hook}/webhook"
+end
+
+job "webhook-failure", private_key: ssh_key do
+  resource "file", path: File.expand_path("missing.file", File.dirname(dummy))
+  copy to: "main-host", using: "scp", as: "sheep"
+  notify via: "webhook", url: "#{hook}/webhook"
+end
+
+job "webhook-on-failure-success", private_key: ssh_key do
+  resource "file", path: dummy
+  copy to: "main-host", using: "scp", as: "sheep"
+  notify via: "webhook", url: "#{hook}/webhook", on: :failure
+end
+
+job "webhook-on-failure-failure", private_key: ssh_key do
+  resource "file", path: File.expand_path("missing.file", File.dirname(dummy))
+  copy to: "main-host", using: "scp", as: "sheep"
+  notify via: "webhook", url: "#{hook}/webhook", on: :failure
+end
+
+job "webhook-on-change", private_key: ssh_key do
+  resource "file", path: dummy
+  copy to: "main-host", using: "scp", as: "sheep"
+  notify via: "webhook", url: "#{hook}/webhook", on: :change
+end
+
+###############################################################################
+## Ping
+job "ping-success", private_key: ssh_key do
+  resource "file", path: dummy
+  copy to: "main-host", using: "scp", as: "sheep"
+  notify via: "ping", url: "#{hook}/"
+end
+
+job "ping-failure", private_key: ssh_key do
+  resource "file", path: File.expand_path("missing.file", File.dirname(dummy))
+  copy to: "main-host", using: "scp", as: "sheep"
+  notify via: "ping", url: "#{hook}/"
+end

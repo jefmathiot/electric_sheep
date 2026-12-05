@@ -89,6 +89,23 @@ Then(/^the S3 object should have been copied to the localhost$/) do
   assert_local_file_exists? "#{@bucket_path}/my-job/dummy.file"
 end
 
-Then(/^I am notified the (?:s3|scp) move failed$/) do
-  step "the output should match /No such file or directory/"
+Then(/^I am notified the (?:s3|scp|sftp|rsync) move failed$/) do
+  # Net::SFTP reports a missing local file as "expected a file to upload"
+  step 'the output should match /No such file or directory|expected a file to upload/'
+end
+
+Given(/^an rclone remote pointing at the target host$/) do
+  key = File.join(acceptance_dir, 'ssh', 'id_ed25519')
+  write_file 'rclone.conf', <<~CONF
+    [acceptance]
+    type = sftp
+    host = 127.0.0.1
+    port = 2222
+    user = sheep
+    key_file = #{key}
+  CONF
+end
+
+Then(/^I am notified the rclone transfer failed$/) do
+  expect(all_commands.map(&:output).join).to match(/No such file or directory|not found|ENOENT/i)
 end

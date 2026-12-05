@@ -1,0 +1,30 @@
+# Local working directory
+if File.basename(Dir.pwd)=='tmp'
+  # Cucumber features
+  working_directory File.expand_path('./')
+  ssh_key=File.join('../', 'acceptance', 'ssh', 'id_ed25519')
+  dummy = File.expand_path('dummy.file')
+  special = File.expand_path('dummy *.file')
+  dummy_directory= File.expand_path('dummy-directory')
+  special_directory= File.expand_path('dummy *directory')
+else
+  # Manual run
+  working_directory File.expand_path("tmp")
+  ssh_key='./acceptance/ssh/id_ed25519'
+  dummy = File.expand_path('tmp/dummy.file')
+  special = File.expand_path('tmp/dummy *.file')
+  special_directory= File.expand_path('tmp/dummy *directory')
+end
+###############################################################################
+## Retention
+%w[scp sftp rsync].each do |proto|
+  job "retention-#{proto}-last", private_key: ssh_key do
+    resource "file", path: dummy
+    move to: "main-host", using: proto, as: "sheep", keep: 2
+  end
+
+  job "retention-#{proto}-daily", private_key: ssh_key do
+    resource "file", path: dummy
+    move to: "main-host", using: proto, as: "sheep", keep: { daily: 3 }
+  end
+end

@@ -93,6 +93,7 @@ Aruba.configure do |config|
 end
 
 Before do
+  FileUtils.rm_f '/tmp/electric_sheep_acceptance_known_hosts'
   self.electric_dir = File.expand_path('.')
   ssh_run_simple 'rm -rf /tmp/acceptance /tmp/acceptance_backup'
   ssh_run_simple 'rm -rf /home/sheep/.electric_sheep'

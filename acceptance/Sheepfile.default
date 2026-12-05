@@ -1,3 +1,6 @@
+# Throwaway known_hosts: the target host keys change whenever the image is rebuilt
+ssh known_hosts: "/tmp/electric_sheep_acceptance_known_hosts"
+
 if File.basename(Dir.pwd)=='tmp'
   # Cucumber features
   ssh_key=File.join('../', 'acceptance', 'ssh', 'id_ed25519')

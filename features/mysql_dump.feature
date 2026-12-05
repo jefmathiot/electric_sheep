@@ -14,3 +14,7 @@ Feature: MySQL Dump
   Scenario: Unknown database error
     Given I tell the sheep to work on failing job "mysql-dump-unknown-db-fail"
     Then I am notified the mysqldump failed due to an unknown database
+
+  Scenario: Dump includes stored routines and triggers by default
+    Given I tell the sheep to work on job "mysql-dump-routines"
+    Then the dump of the MySQL database should contain the stored procedure and the trigger

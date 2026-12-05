@@ -38,3 +38,26 @@ job "tar-gz-unknown-file", private_key: ssh_key do
     tar_gz
   end
 end
+
+###############################################################################
+## TarZstd
+job "tar-zstd-file", private_key: ssh_key do
+  resource "file", path: "dummy.file", host: "main-host"
+  remotely as: "sheep" do
+    tar_zstd
+  end
+end
+
+job "tar-zstd-directory", private_key: ssh_key do
+  resource "directory", path: "dummy-directory", host: "main-host"
+  remotely as: "sheep" do
+    tar_zstd level: 5, exclude: ["dummy.file.2"]
+  end
+end
+
+job "tar-zstd-unknown-file", private_key: ssh_key do
+  resource "file", path: "unknown-file", host: "main-host"
+  remotely as: "sheep" do
+    tar_zstd
+  end
+end

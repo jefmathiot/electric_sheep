@@ -8,6 +8,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates curl gnupg openssh-server sudo tar gzip procps \
+      zstd rsync age redis-server redis-tools \
       mariadb-server mariadb-client \
       postgresql postgresql-client \
  && curl -fsSL https://pgp.mongodb.com/server-${MONGO_VERSION}.asc \

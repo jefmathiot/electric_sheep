@@ -14,6 +14,7 @@ wait_for() {
 
 wait_for mariadb --user=root -e 'SELECT 1'
 wait_for su postgres -c 'psql -c "SELECT 1"'
+wait_for redis-cli ping
 wait_for mongosh --quiet --eval 'db.runCommand({ping: 1})'
 
 # MariaDB (root authenticates through the unix socket)
@@ -37,6 +38,15 @@ INSERT INTO "control *db".table1(value) VALUES ('A'),('A'),('A'),('A'),('A'),
   ('A'),('A'),('A'),('A'),('A');
 INSERT INTO "control *db".table2(value) VALUES ('A'),('A'),('A'),('A'),('A'),
   ('A'),('A'),('A'),('A'),('A');
+DELIMITER //
+CREATE DEFINER = 'operator'@'localhost' PROCEDURE "control *db".count_table1()
+BEGIN
+  SELECT COUNT(*) FROM table1;
+END//
+CREATE DEFINER = 'operator'@'localhost' TRIGGER "control *db".table1_before_insert
+  BEFORE INSERT ON "control *db".table1
+  FOR EACH ROW SET NEW.value = UPPER(NEW.value)//
+DELIMITER ;
 FLUSH PRIVILEGES;
 SQL
 
@@ -69,3 +79,8 @@ d.createUser({user: 'operator', pwd: 'pseudorandom', roles: ['read']});
 db.getSiblingDB('controldb').dropDatabase();
 db.getSiblingDB('controldb').data.insertOne({pi: 3.14});
 JS
+
+# Redis
+redis-cli flushall > /dev/null
+for i in $(seq 1 20); do redis-cli set "key:$i" "value $i" > /dev/null; done
+redis-cli rpush list a b c > /dev/null

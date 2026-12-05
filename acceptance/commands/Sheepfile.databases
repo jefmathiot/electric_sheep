@@ -90,3 +90,39 @@ job "postgresql-dump-unknown-db-fail", private_key: ssh_key do
                     login_host: "localhost"
   end
 end
+
+###############################################################################
+## PostgreSQL custom format
+job "postgresql-dump-custom", private_key: ssh_key do
+  resource "database", name: "control*db", host: "main-host"
+  remotely as: "sheep" do
+    postgresql_dump user: "operator", password: "pseudorandom",
+                    login_host: "localhost", format: "custom"
+  end
+end
+
+###############################################################################
+## MySQL default options (single transaction, routines, triggers)
+job "mysql-dump-routines", private_key: ssh_key do
+  resource "database", name: "control *db", host: "main-host"
+  remotely as: "sheep" do
+    mysql_dump user: "operator", password: "pseudorandom"
+  end
+  move to: "localhost", using: "scp", as: "sheep"
+end
+
+###############################################################################
+## Redis
+job "redis-dump", private_key: ssh_key do
+  resource "database", name: "redis", host: "main-host"
+  remotely as: "sheep" do
+    redis_dump
+  end
+end
+
+job "redis-dump-unreachable", private_key: ssh_key do
+  resource "database", name: "redis", host: "main-host"
+  remotely as: "sheep" do
+    redis_dump port: 6390
+  end
+end

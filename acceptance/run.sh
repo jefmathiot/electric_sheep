@@ -12,6 +12,18 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
 compose=(docker compose -f "$here/docker-compose.yml" -p electric-sheep-acceptance)
 
+# Tools required on the master (this machine), next to Docker
+missing=()
+for tool in docker age rsync rclone gpg; do
+  command -v "$tool" > /dev/null || missing+=("$tool")
+done
+if ((${#missing[@]})); then
+  echo "Missing required local tool(s): ${missing[*]}" >&2
+  echo "Debian/Ubuntu: sudo apt install age rsync rclone gnupg" >&2
+  echo "(Docker: https://docs.docker.com/engine/install/)" >&2
+  exit 1
+fi
+
 # git does not preserve file modes and ssh refuses permissive private keys
 chmod 600 "$here"/ssh/id_ed25519 "$here"/ssh/id_rsa
 
