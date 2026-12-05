@@ -4,7 +4,7 @@ Agentless backups driven from a single utility machine.
 
 Electric Sheep runs backup jobs described in a Ruby DSL file (the `Sheepfile`).
 It connects to your servers over SSH, dumps databases, compresses and encrypts
-files, then copies or moves the archives to another host (SCP) or to Amazon S3.
+files, then copies or moves the archives to another host (SCP, SFTP, rsync), to an rclone remote or to Amazon S3.
 Nothing has to be installed or configured on the target hosts, and e-mail
 notifications tell you whether each job succeeded.
 
@@ -12,9 +12,14 @@ notifications tell you whether each job succeeded.
 
 - Agentless: only SSH access is needed on the target hosts.
 - Resources: files, directories, databases and S3 objects.
-- Commands: `tar_gz`, `mysql_dump`, `postgresql_dump`, `mongodb_dump`, `encrypt`.
-- Transports: SCP between hosts, Amazon S3.
-- Notifications by e-mail (any delivery method supported by the Mail gem).
+- Commands: `tar_gz`, `tar_zstd`, `mysql_dump` (consistent by default),
+  `postgresql_dump` (plain or custom format), `mongodb_dump`, `redis_dump`,
+  `encrypt` (GPG), `age_encrypt` (age).
+- Transports: SCP, SFTP, rsync, rclone (70+ storage backends), Amazon S3.
+- Retention (`keep:`): prune old backups at the destination.
+- Notifications: e-mail, webhooks (Slack, Discord, Teams, generic JSON) and
+  dead man's switch pings (healthchecks.io, Uptime Kuma), with `on:` conditions
+  (`:failure`, `:success`, `:change`).
 - GPG encryption of backups and of secrets stored in the Sheepfile.
 - Built-in scheduler (hourly, daily, weekly, monthly, cron) with a daemon mode.
 - Ed25519, ECDSA and RSA SSH keys, strict or standard host key checking.
@@ -66,6 +71,7 @@ See [docs/installation.md](docs/installation.md).
 - [Sheepfile reference](docs/sheepfile.md)
 - [Commands](docs/commands.md)
 - [Transports](docs/transports.md)
+- [Retention](docs/retention.md)
 - [Notifications](docs/notifications.md)
 - [Scheduling](docs/scheduling.md)
 - [Secrets and encryption](docs/secrets.md)

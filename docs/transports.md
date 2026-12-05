@@ -34,6 +34,74 @@ job "files" do
 end
 ```
 
+## sftp
+
+Same behavior and options as `scp`, using the SFTP protocol (for servers where
+SCP is disabled). Either the source or the destination is `localhost`.
+
+| Option | Required | Description |
+|---|---|---|
+| `to` | yes | Id of a declared host, or `"localhost"`. |
+| `as` | no | SSH user used for the connection. |
+
+```ruby
+move to: "store", using: "sftp", as: "backup"
+```
+
+## rsync
+
+Transfers with the `rsync` binary of the master, over SSH, using the same
+key and host key settings as `scp` (see [SSH](ssh.md)). Uploads (master to
+host) and downloads (host to master) are supported; `rsync` and `ssh` must be
+installed on the master, and `rsync` on the remote host. Directories are
+synchronized with their content; partial transfers are kept (`--partial`).
+
+| Option | Required | Description |
+|---|---|---|
+| `to` | yes | Id of a declared host, or `"localhost"`. |
+| `as` | no | SSH user used for the connection. |
+| `compress` | no | When true, adds `-z`. |
+| `options` | no | Array of extra rsync flags, each one shell-escaped (e.g. `["--bwlimit=5000"]`). |
+
+```ruby
+copy to: "store", using: "rsync", as: "backup",
+     compress: true, options: ["--bwlimit=5000"]
+```
+
+## rclone
+
+Transfers with the `rclone` binary of the master, which gives access to more
+than 70 storage backends (Google Drive, Azure, B2, Dropbox, SFTP, WebDAV...).
+The remotes are defined in an rclone configuration file (`rclone config`);
+`rclone` must be installed on the master. Everything runs on the master:
+uploads from `localhost` and downloads to `localhost` are supported.
+
+| Option | Required | Description |
+|---|---|---|
+| `to` | yes | `"remote:path"`, where `remote` is declared in the rclone configuration. Use `"localhost"` to download. |
+| `config` | no | Path to the `rclone.conf` file (`--config`). Defaults to rclone's own lookup. |
+| `flags` | no | Array of extra rclone flags, each one shell-escaped (e.g. `["--transfers=2"]`). |
+
+```ruby
+move to: "gdrive:backups/web", using: "rclone",
+     config: "/etc/electric_sheep/rclone.conf", flags: ["--bwlimit=2M"]
+```
+
+To download, start the job with an `rclone_object` resource (`remote`, `path`,
+and `kind: "directory"` for a directory) and send it to `localhost`:
+
+```ruby
+job "restore" do
+  resource "rclone_object", remote: "gdrive", path: "backups/web/app-20240131-033000.sql.tar.zst.age"
+  copy to: "localhost", using: "rclone"
+end
+```
+
+## Retention
+
+`copy` and `move` can prune old backups at the destination with `keep:`. See
+[retention](retention.md).
+
 ## s3
 
 Uses `fog-aws`.

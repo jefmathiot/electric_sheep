@@ -2,7 +2,8 @@
 
 Electric Sheep is a backup orchestrator. A single **master** machine reads a
 `Sheepfile`, connects to remote hosts over SSH, runs commands there (dump,
-compress, encrypt), then moves the resulting archives with SCP or to Amazon S3.
+compress, encrypt), then moves the resulting archives with SCP, SFTP, rsync,
+rclone or to Amazon S3.
 No agent is installed on the targets.
 
 ## Concepts
@@ -19,7 +20,7 @@ a hostname, SSH port, optional private key and a working directory.
 sequence of steps (shells and transports), and may notify and be scheduled.
 
 **Resource.** The thing a job works on, and what each step produces:
-`file`, `directory`, `database` or `s3_object`. A step receives the resource
+`file`, `directory`, `database`, `s3_object` or `rclone_object`. A step receives the resource
 produced by the previous one (e.g. a database becomes a `.sql` file, then a
 `.tar.gz` archive).
 
@@ -28,11 +29,13 @@ block is a shell. Inside it you list commands (`mysql_dump`, `tar_gz`,
 `encrypt`...), executed in order. See [commands](commands.md).
 
 **Transport.** A `copy` or `move` step that sends the current resource to
-another host (`scp`) or an S3 bucket (`s3`). `move` removes the source once
-transferred. See [transports](transports.md).
+another host (`scp`, `sftp`, `rsync`), an rclone remote or an S3 bucket (`s3`).
+`move` removes the source once transferred, and `keep:` prunes old backups at
+the destination. See [transports](transports.md) and [retention](retention.md).
 
 **Notifier.** Sends a report when a job finishes, successfully or not
-(`email`). See [notifications](notifications.md).
+(`email`, `webhook`, `ping`), optionally only on failure or on status change.
+See [notifications](notifications.md).
 
 **Working directory.** Each host stores intermediate files in a working
 directory, `$HOME/.electric_sheep` by default. Relative paths are resolved
@@ -61,5 +64,5 @@ If a step fails, the job stops, the failure is logged and notifiers still run
 
 ## Where to go next
 
-[Installation](installation.md), [Getting started](getting-started.md),
+[Installation](installation.md), [Retention](retention.md), [Getting started](getting-started.md),
 [CLI](cli.md), [Sheepfile reference](sheepfile.md).

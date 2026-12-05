@@ -6,6 +6,19 @@ Please notice we'll use semantic versioning as of 1.0.0.
 
 ### Added
 
+* Commands: `tar_zstd` (`level`, `exclude`, `delete_source`), `redis_dump`
+  (`redis_host`, `port`, `user`, `password`), `age_encrypt` (`recipients`,
+  `recipients_file`, `armor`, `delete_source`), and `format: "custom"` for
+  `postgresql_dump` (`pg_dump -Fc`, `.dump` files).
+* Transports: `sftp`, `rsync` (`compress`, `options`) and `rclone` (`config`,
+  `flags`), with the `rclone_object` resource.
+* Notifiers: `webhook` (generic, Slack, Discord and Teams formats, `headers`,
+  `timeout`) and `ping` (dead man's switch for healthchecks.io, Uptime Kuma,
+  `failure_url`).
+* Notification conditions: `on:` (`:always`, `:failure`, `:success`,
+  `:change`) on every notifier.
+* Retention: `keep:` option on `copy` and `move` to prune old backups at the
+  destination (see `docs/retention.md`).
 * Debian/Ubuntu packages (Debian 12 and 13, Ubuntu 22.04 and 24.04) built with
   Docker (`packaging/build.sh`), embedding their own Ruby, with dependencies
   computed by `dpkg-shlibdeps`, a systemd unit and an install test harness
@@ -26,6 +39,14 @@ Please notice we'll use semantic versioning as of 1.0.0.
 
 ### Changed
 
+* `mysql_dump` now runs `mysqldump --single-transaction --routines --triggers`
+  by default, for consistent dumps including stored procedures and triggers.
+  Set `single_transaction: false` to restore the previous locking behavior,
+  and `routines: false` / `triggers: false` for users lacking the privileges
+  to read routines or triggers.
+* Fixed option handling: explicit `false` values were ignored (the default
+  applied instead), and options named like `Kernel` methods (such as `format`)
+  were broken.
 * Requires Ruby 4.0 (also embedded in the packages); all dependencies upgraded (ActiveSupport 8, Thor 1,
   net-ssh 8, net-scp 4, Mail 2.9, Premailer 1.x).
 * `fog` replaced by `fog-aws`, `parse-cron` by `fugit`, `posix-spawn` by

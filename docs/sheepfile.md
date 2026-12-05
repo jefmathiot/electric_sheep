@@ -68,6 +68,7 @@ the resource lives on `localhost`.
 | `directory` | `path`, `host` |
 | `database` | `name`, `host` |
 | `s3_object` | `bucket`, `path`, `region` |
+| `rclone_object` | `remote`, `path`, `kind` (`file` or `directory`) |
 
 Relative paths are resolved from the host working directory. Database names
 are passed to the shell safely escaped.
@@ -81,13 +82,16 @@ resource, as `user`. `locally do ... end` runs on the master. Inside, list
 ### copy / move
 
 `copy to:, using:, as:` and `move to:, using:, as:`. `move` deletes the source
-after transfer. Transport options are described in
-[transports](transports.md). Options set in `defaults_for` apply.
+after transfer. Transports: `scp`, `sftp`, `rsync`, `rclone`, `s3`, with their
+options described in [transports](transports.md). Options set in
+`defaults_for` apply. Add `keep:` to prune old backups at the destination, see
+[retention](retention.md).
 
 ### notify
 
-`notify via: "email", ...` See [notifications](notifications.md). Several
-`notify` lines are allowed.
+`notify via: "email" | "webhook" | "ping", ...` See
+[notifications](notifications.md). Several `notify` lines are allowed. All
+notifiers accept `on:` (`:always`, `:failure`, `:success`, `:change`).
 
 ### schedule
 

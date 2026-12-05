@@ -7,10 +7,13 @@ Defaults can be set with `defaults_for command: "name", ...`.
 | Command | Input | Output |
 |---|---|---|
 | `tar_gz` | file or directory | file with `.tar.gz` appended to the original extension (`dump.sql` → `dump.sql.tar.gz`) |
+| `tar_zstd` | file or directory | file with `.tar.zst` appended to the original extension |
 | `mysql_dump` | database | `.sql` file |
-| `postgresql_dump` | database | `.sql` file |
+| `postgresql_dump` | database | `.sql` file, or `.dump` with `format: "custom"` |
 | `mongodb_dump` | database | directory (use `tar_gz` next) |
+| `redis_dump` | database (the Redis instance) | `.rdb` file |
 | `encrypt` | file | file with `.gpg` appended (`dump.sql.tar.gz` → `dump.sql.tar.gz.gpg`) |
+| `age_encrypt` | file | file with `.age` appended (`dump.sql.tar.zst` → `dump.sql.tar.zst.age`) |
 
 ## tar_gz
 
@@ -23,6 +26,28 @@ Defaults can be set with `defaults_for command: "name", ...`.
 tar_gz exclude: ["*.log", "tmp"], delete_source: true
 ```
 
+## tar_zstd
+
+Same as `tar_gz`, but compresses with [zstd](https://facebook.github.io/zstd/)
+(multi-threaded), which is usually faster and smaller. Produces `.tar.zst`.
+
+| Option | Default | Description |
+|---|---|---|
+| `level` | `3` | zstd compression level, 1 to 19 (otherwise the command fails). |
+| `exclude` | | Path/pattern or array of them, passed to `tar --exclude`. Directories only. |
+| `delete_source` | `false` | When true, removes the input after compression. |
+
+The tarball is first written to a temporary file next to the archive, then
+compressed, so that a `tar` failure is never hidden by the pipeline. You
+therefore need temporary disk space equal to the uncompressed archive on the
+host running the command.
+
+```ruby
+tar_zstd level: 6, exclude: ["*.log", "tmp"], delete_source: true
+```
+
+Extract with `tar --zstd -xf archive.tar.zst` (or `zstd -d`).
+
 ## mysql_dump
 
 | Option | Description |
@@ -30,8 +55,21 @@ tar_gz exclude: ["*.log", "tmp"], delete_source: true
 | `user` | MySQL user. Without it, no credentials are passed. |
 | `password` | Password (masked in logs, accepts `encrypted(...)`). |
 | `exclude_tables` | Table name or array, passed as `--ignore-table`. |
+| `single_transaction` | Default `true`. Set to `false` to drop `--single-transaction`. |
+| `routines` | Default `true`. Set to `false` to drop `--routines`. |
+| `triggers` | Default `true`. Set to `false` to drop `--triggers`. |
 
-Uses `mysqldump`.
+Uses `mysqldump` with `--single-transaction --routines --triggers`: InnoDB
+tables are dumped in a consistent snapshot without locking them, and stored
+procedures, functions and triggers are included. Set
+`single_transaction: false` for non-transactional engines such as MyISAM
+(tables are then locked by `mysqldump`'s default behavior).
+
+Dumping routines requires the `SHOW_ROUTINE` privilege (MySQL 8.0.20+,
+MariaDB 10.2.3+) or `SELECT` on `mysql.proc` (older versions); dumping
+triggers requires `TRIGGER`. If the user lacks them, `mysqldump` fails with
+"insufficient privileges to SHOW CREATE PROCEDURE": grant the privileges or
+set `routines: false` / `triggers: false`.
 
 ## postgresql_dump
 
@@ -42,6 +80,12 @@ Uses `mysqldump`.
 | `sudo_as` | Run `pg_dump` with `sudo -n -u <user>` (passwordless sudo needed). |
 | `login_host` | Server host (`-h`). |
 | `exclude_tables` | Table name or array; data and definition are excluded. |
+| `format` | `"plain"` (default) or `"custom"`. Any other value fails the command. |
+
+With `format: "plain"` the output is a `.sql` file. With `format: "custom"`
+the command runs `pg_dump -Fc` and produces a compressed `.dump` file, which
+is restored with `pg_restore` (and allows selective and parallel restores).
+Compressing it again is not worthwhile.
 
 Prompting is disabled (`--no-password`), so authentication must work
 non-interactively.
@@ -62,6 +106,30 @@ remotely as: "backup" do
 end
 ```
 
+## redis_dump
+
+Takes a full snapshot of a Redis instance with `redis-cli --rdb` and produces
+a `.rdb` file. The `database` resource name is only informative, the whole
+instance is dumped.
+
+| Option | Description |
+|---|---|
+| `redis_host` | Server host (`-h`). Defaults to the `redis-cli` default (localhost). |
+| `port` | Server port (`-p`). |
+| `user` | ACL user (`--user`). |
+| `password` | Password (masked, accepts `encrypted(...)`). It is passed through the `REDISCLI_AUTH` environment variable, so it appears neither in the process list nor in the logs. |
+
+```ruby
+job "cache" do
+  resource "database", name: "redis", host: "cache"
+  remotely as: "backup" do
+    redis_dump redis_host: "127.0.0.1", port: 6379, password: encrypted("...")
+    tar_zstd delete_source: true
+  end
+  move to: "my-bucket/redis", using: "s3"
+end
+```
+
 ## encrypt
 
 Encrypts a file with the GPG public key declared by the top-level
@@ -74,6 +142,28 @@ no key needs to be installed there, and `gpg` must exist on that host.
 | `delete_source` | Remove the unencrypted input. |
 
 See [secrets](secrets.md) for decryption.
+
+## age_encrypt
+
+Encrypts a file with [age](https://age-encryption.org), using public keys
+(recipients) only: no secret is needed on the host, and `age` must be installed
+there. At least one of `recipients` or `recipients_file` is required, otherwise
+the command fails.
+
+| Option | Description |
+|---|---|
+| `recipients` | An age public key (`age1...`) or SSH public key, or an array of them (`-r`). |
+| `recipients_file` | Path to a file listing recipients, on the host running the command (`-R`). |
+| `armor` | When true, produces ASCII-armored output (`-a`). |
+| `delete_source` | Remove the unencrypted input. |
+
+```ruby
+age_encrypt recipients: "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p",
+            delete_source: true
+```
+
+Decrypt with the matching identity: `age -d -i key.txt -o dump.sql.tar.zst
+dump.sql.tar.zst.age`.
 
 ## Chaining example
 
