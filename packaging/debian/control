@@ -3,7 +3,7 @@ Version: @VERSION@
 Architecture: @ARCH@
 Maintainer: Electric Sheep IO <humans@electricsheep.io>
 Installed-Size: @SIZE@
-Depends: @SHLIBS@, adduser, ca-certificates, gnupg, openssh-client, tar, tzdata
+Depends: @SHLIBS@, adduser, ca-certificates, gnupg, openssh-client, tar, tzdata, zstd
 Suggests: default-mysql-client | mariadb-client, postgresql-client
 Section: admin
 Priority: optional

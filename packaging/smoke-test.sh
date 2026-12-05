@@ -60,6 +60,24 @@ echo "ok: $archive decrypts to the original data"
 step "Encrypting a secret with the CLI"
 electric_sheep encrypt -k public.asc "s3cr3t" | grep -q .
 
+step "A missing tool fails the job with a clear error"
+command -v age >/dev/null 2>&1 && { echo "age must not be installed for this check"; exit 1; }
+cat > Sheepfile.missing <<SHEEP
+working_directory "$work/backups"
+job "missing-tool" do
+  resource "directory", path: "$work/data"
+  locally do
+    age_encrypt recipients: "age1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+  end
+end
+SHEEP
+if electric_sheep work -c Sheepfile.missing > missing.log 2>&1; then
+  echo "The job should have failed"; cat missing.log; exit 1
+fi
+grep -q 'Missing tool "age" on host "localhost" (Debian/Ubuntu package: age)' missing.log \
+  || { echo "Unexpected output:"; cat missing.log; exit 1; }
+echo "ok: missing tool reported"
+
 if [ -n "${TARGET_HOST:-}" ]; then
   step "Remote job over SSH on $TARGET_HOST (mysql_dump + tar_gz + scp)"
   install -m 600 /tmp/target_key "$work/id_ed25519"

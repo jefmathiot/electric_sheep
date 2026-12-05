@@ -19,7 +19,7 @@ mapfile -t targets < <(resolve_dists "$@")
 failed=()
 
 project=electric-sheep-pkgtest
-export TARGET_PORT=""  # the target is reached through the Docker network
+export TARGET_PORT="" HOOK_PORT=""  # random host ports: reached through the Docker network
 compose=(docker compose -f "$root/acceptance/docker-compose.yml" -p "$project")
 net_args=()
 if [ "${NO_TARGET:-0}" != "1" ]; then
