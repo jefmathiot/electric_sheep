@@ -1,0 +1,76 @@
+name: Release
+
+# Push a tag named after the version to release, e.g.:
+#   git tag v0.7.0.rc1 && git push origin v0.7.0.rc1
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      prerelease: ${{ steps.check.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        name: Check the tag against the version and the changelog
+        run: |
+          packaging/release-notes.sh "$GITHUB_REF_NAME" > /dev/null
+          echo "prerelease=$(packaging/release-notes.sh "$GITHUB_REF_NAME" --prerelease)" >> "$GITHUB_OUTPUT"
+
+  # Unit tests, lint, and build + install test of every package
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+
+  acceptance:
+    needs: verify
+    uses: ./.github/workflows/acceptance.yml
+
+  publish:
+    needs: [verify, ci, acceptance]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      # The very packages built and tested by the ci job
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: deb-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: |
+          ls -1 *.deb
+          [ "$(ls -1 *.deb | wc -l)" -eq 4 ] || { echo "Expected 4 packages"; exit 1; }
+          sha256sum *.deb > SHA256SUMS
+          cat SHA256SUMS
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+        run: |
+          packaging/release-notes.sh "$GITHUB_REF_NAME" > notes.md
+          cat >> notes.md <<'NOTES'
+
+          ## Installation
+
+          Download the package matching your distribution (`bookworm`: Debian 12,
+          `trixie`: Debian 13, `jammy`: Ubuntu 22.04, `noble`: Ubuntu 24.04), check it
+          against `SHA256SUMS`, then:
+
+          ```
+          sudo apt install ./electric-sheep_<version>~<codename>_amd64.deb
+          ```
+          NOTES
+          flags=()
+          [ "$PRERELEASE" = true ] && flags+=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" dist/*.deb dist/SHA256SUMS \
+            --verify-tag --title "Electric Sheep IO ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md "${flags[@]}"

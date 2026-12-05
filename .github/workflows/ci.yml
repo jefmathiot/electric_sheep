@@ -2,7 +2,10 @@ name: CI
 
 on:
   push:
+    # Tags are handled by the release workflow, which calls this one
+    branches: ['**']
   pull_request:
+  workflow_call:
 
 jobs:
   test:

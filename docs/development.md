@@ -42,12 +42,40 @@ Output: `packaging/dist/electric-sheep_<version>-1~<codename>_amd64.deb`.
 
 ## Release
 
-1. Update `lib/electric_sheep/version.rb` and `CHANGELOG.md`.
-2. Run unit and acceptance tests.
-3. Build every package with `packaging/build.sh all` and run `packaging/test.sh`
-   for each.
-4. Tag the version (`vX.Y.Z`), push, and publish the gem (`bundle exec rake
-   release`) and the `.deb` files.
+Releases are published by the `Release` workflow when a version tag is pushed.
+
+1. Update `lib/electric_sheep/version.rb` and `CHANGELOG.md`, in a reviewed
+   commit merged on `master`:
+   - pre-releases use a suffix: `0.7.0.rc1`, `0.7.0.beta2`… They are
+     published as GitHub pre-releases, and their Debian version (`0.7.0~rc1`)
+     sorts before the final one, so `0.7.0` upgrades `0.7.0~rc1`;
+   - the changelog section is named after the version without its suffix
+     (`## 0.7.0 - Unreleased` is enough for `0.7.0.rc1`); a final release
+     needs a dated section (`## 0.7.0 - 2026-12-20`).
+2. Check locally (optional, the workflow does it as well):
+
+   ```
+   packaging/release-notes.sh v0.7.0.rc1
+   ```
+
+3. Tag and push:
+
+   ```
+   git tag v0.7.0.rc1
+   git push origin v0.7.0.rc1
+   ```
+
+The workflow then:
+
+1. checks that the tag matches the version and the changelog (it stops
+   immediately otherwise);
+2. runs the CI workflow (unit tests, lint, build and install test of every
+   package) and the acceptance tests;
+3. creates the GitHub release with the packages built and tested in step 2,
+   a `SHA256SUMS` file, and the changelog section as release notes.
+
+A failed release can be retried by deleting the tag (and the release if it was
+created), fixing the problem on `master`, and pushing the tag again.
 
 ## Code layout
 
