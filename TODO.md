@@ -3,7 +3,7 @@
 Items in **Done** are implemented for the next version; the others are
 ideas, roughly ordered by value.
 
-## Done in 0.7.0
+## Done in 0.8.0
 
 ### Reliability
 - [x] **Retention**: prune old backups at the destination after a copy/move

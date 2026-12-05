@@ -2,7 +2,7 @@
 
 Please notice we'll use semantic versioning as of 1.0.0.
 
-## 0.7.0 - Unreleased
+## 0.8.0 - Unreleased
 
 ### Added
 
@@ -19,6 +19,30 @@ Please notice we'll use semantic versioning as of 1.0.0.
   `:change`) on every notifier.
 * Retention: `keep:` option on `copy` and `move` to prune old backups at the
   destination (see `docs/retention.md`).
+* Commands and transports check the external tools they need (`age`,
+  `redis-cli`, `rsync`, `rclone`…) on the host where they run, and fail
+  with a message listing the missing tools and their Debian/Ubuntu packages.
+
+### Changed
+
+* `mysql_dump` now runs `mysqldump --single-transaction --routines --triggers`
+  by default, for consistent dumps including stored procedures and triggers.
+  Set `single_transaction: false` to restore the previous locking behavior,
+  and `routines: false` / `triggers: false` for users lacking the privileges
+  to read routines or triggers.
+* The Debian/Ubuntu packages depend on `zstd`; other tools are checked at run
+  time instead of being declared as dependencies.
+
+### Fixed
+
+* Option handling: explicit `false` values were ignored (the default
+  applied instead), and options named like `Kernel` methods (such as `format`)
+  were broken.
+
+## 0.7.0.rc1 - 2026-12-05
+
+### Added
+
 * Debian/Ubuntu packages (Debian 12 and 13, Ubuntu 22.04 and 24.04) built with
   Docker (`packaging/build.sh`), embedding their own Ruby, with dependencies
   computed by `dpkg-shlibdeps`, a systemd unit and an install test harness
@@ -39,14 +63,6 @@ Please notice we'll use semantic versioning as of 1.0.0.
 
 ### Changed
 
-* `mysql_dump` now runs `mysqldump --single-transaction --routines --triggers`
-  by default, for consistent dumps including stored procedures and triggers.
-  Set `single_transaction: false` to restore the previous locking behavior,
-  and `routines: false` / `triggers: false` for users lacking the privileges
-  to read routines or triggers.
-* Fixed option handling: explicit `false` values were ignored (the default
-  applied instead), and options named like `Kernel` methods (such as `format`)
-  were broken.
 * Requires Ruby 4.0 (also embedded in the packages); all dependencies upgraded (ActiveSupport 8, Thor 1,
   net-ssh 8, net-scp 4, Mail 2.9, Premailer 1.x).
 * `fog` replaced by `fog-aws`, `parse-cron` by `fugit`, `posix-spawn` by
