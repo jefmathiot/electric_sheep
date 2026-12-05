@@ -4,7 +4,8 @@ Given(/^a file in default directory$/) do
 end
 
 Then(/^the file should be present in both local and remote default working directories$/) do
-  file="/home/vagrant/.electric_sheep/working-directories/#{timestamped_resource('dummy.file')}"
+  file="/home/sheep/.electric_sheep/working-directories/#{timestamped_resource('dummy.file')}"
   assert_remote_file_exists? file
-  expect(Dir.glob("#{@directory}/*")).to include_regexp(/dummy-\d{8}-\d{6}.file/)
+  expect(Dir.glob("#{@directory}/*").grep(/dummy-\d{8}-\d{6}.file/))
+    .not_to be_empty
 end

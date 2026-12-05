@@ -1,10 +1,10 @@
 if File.basename(Dir.pwd)=='tmp'
   # Cucumber features
-  ssh_key=File.join('../', 'acceptance', 'id_rsa')
+  ssh_key=File.join('../', 'acceptance', 'ssh', 'id_ed25519')
   file=File.expand_path("dummy.file")
 else
   # Manual run
-  private_key='./acceptance/id_rsa'
+  private_key='./acceptance/ssh/id_ed25519'
   file=File.expand_path("tmp/dummy.file")
 end
 
@@ -13,6 +13,6 @@ host "main-host", hostname: "127.0.0.1",
 
 job "working-directories", private_key: ssh_key do
     resource "file", path: file
-    move to: "main-host", as: "vagrant", using: "scp"
-    copy to: "localhost", as: "vagrant", using: "scp"
+    move to: "main-host", as: "sheep", using: "scp"
+    copy to: "localhost", as: "sheep", using: "scp"
 end

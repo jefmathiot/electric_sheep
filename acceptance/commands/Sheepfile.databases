@@ -2,11 +2,11 @@
 if File.basename(Dir.pwd)=='tmp'
   # Cucumber features
   working_directory File.expand_path('./')
-  ssh_key = File.join('../', 'acceptance', 'id_rsa')
+  ssh_key = File.join('../', 'acceptance', 'ssh', 'id_ed25519')
 else
   # Manual run
   working_directory File.expand_path("tmp")
-  ssh_key = './acceptance/id_rsa'
+  ssh_key = './acceptance/ssh/id_ed25519'
 end
 
 # Databases are named using special and/or whitespace characters to ensure
@@ -17,15 +17,15 @@ end
 job "mongodb-dump", private_key: ssh_key do
   resource "database", name: "control*db", host: "main-host"
 
-  remotely as: "vagrant" do
+  remotely as: "sheep" do
     mongodb_dump
   end
-  move to: "localhost", using: "scp", as: "vagrant"
+  move to: "localhost", using: "scp", as: "sheep"
 end
 
 job "mongodb-dump-auth-fail", private_key: ssh_key do
   resource "database", name: "control*db", host: "main-host"
-  remotely as: "vagrant" do
+  remotely as: "sheep" do
     mongodb_dump user: "fail_user", password: "incorrect"
   end
 end
@@ -34,23 +34,23 @@ end
 ## MySQL Dump
 job "mysql-dump", private_key: ssh_key do
   resource "database", name: "control *db", host: "main-host"
-  remotely as: "vagrant" do
+  remotely as: "sheep" do
     mysql_dump user: "operator", password: "pseudorandom",
                exclude_tables: "table2"
   end
-  move to: "localhost", using: "scp", as: "vagrant"
+  move to: "localhost", using: "scp", as: "sheep"
 end
 
 job "mysql-dump-auth-fail", private_key: ssh_key do
   resource "database", name: "control *db", host: "main-host"
-  remotely as: "vagrant" do
+  remotely as: "sheep" do
     mysql_dump user: "fail_user", password: "incorrect"
   end
 end
 
 job "mysql-dump-unknown-db-fail", private_key: ssh_key do
   resource "database", name: "unknown", host: "main-host"
-  remotely as: "vagrant" do
+  remotely as: "sheep" do
     mysql_dump user: "operator", password: "pseudorandom"
   end
 end
@@ -59,25 +59,25 @@ end
 ## PostgreSQL Dump
 job "postgresql-dump", private_key: ssh_key do
   resource "database", name: "control*db", host: "main-host"
-  remotely as: "vagrant" do
+  remotely as: "sheep" do
     postgresql_dump user: "operator", password: "pseudorandom",
                     login_host: "localhost",
                     exclude_tables: "table2"
   end
-  move to: "localhost", using: "scp", as: "vagrant"
+  move to: "localhost", using: "scp", as: "sheep"
 end
 
 job "postgresql-dump-sudo", private_key: ssh_key do
   resource "database", name: "control*db", host: "main-host"
-  remotely as: "vagrant" do
+  remotely as: "sheep" do
     postgresql_dump sudo_as: "postgres", exclude_tables: "table2"
   end
-  move to: "localhost", using: "scp", as: "vagrant"
+  move to: "localhost", using: "scp", as: "sheep"
 end
 
 job "postgresql-dump-auth-fail", private_key: ssh_key do
   resource "database", name: "control*db", host: "main-host"
-  remotely as: "vagrant" do
+  remotely as: "sheep" do
     postgresql_dump user: "fail_user", password: "incorrect",
                     login_host: "localhost"
   end
@@ -85,7 +85,7 @@ end
 
 job "postgresql-dump-unknown-db-fail", private_key: ssh_key do
   resource "database", name: "unknown", host: "main-host"
-  remotely as: "vagrant" do
+  remotely as: "sheep" do
     postgresql_dump user: "operator", password: "pseudorandom",
                     login_host: "localhost"
   end
