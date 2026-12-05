@@ -8,7 +8,7 @@ module ElectricSheep
     protected
 
     def option(name)
-      @metadata.send(name)
+      @metadata.public_send(name)
     end
   end
 end

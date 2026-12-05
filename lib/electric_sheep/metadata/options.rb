@@ -19,7 +19,8 @@ module ElectricSheep
       protected
 
       def fetch_option(name)
-        explicit_option(name) || default_option(name)
+        return explicit_option(name) if explicit_option?(name)
+        default_option(name)
       end
 
       def decrypt(option)
@@ -29,6 +30,11 @@ module ElectricSheep
 
       def explicit_option(name)
         @options[name]
+      end
+
+      # An explicit false must win over defaults; only nil means "not set".
+      def explicit_option?(name)
+        !explicit_option(name).nil?
       end
 
       def default_option(name)

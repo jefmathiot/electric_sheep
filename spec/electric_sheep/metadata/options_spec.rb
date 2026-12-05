@@ -10,6 +10,7 @@ describe ElectricSheep::Metadata::Options do
 
     option :option1
     option :option2, default: 'default_value'
+    option :flag, default: true
   end
 
   describe OptionsKlazz do
@@ -34,6 +35,14 @@ describe ElectricSheep::Metadata::Options do
         options.option?(:option1).must_equal true
         options.option?(:option3).must_equal false
       end
+    end
+
+    it 'honors an explicit false over a true default' do
+      subject.new(flag: false).option(:flag).must_equal false
+    end
+
+    it 'treats an explicit nil as not set' do
+      subject.new(flag: nil).option(:flag).must_equal true
     end
 
     it 'decrypts options' do

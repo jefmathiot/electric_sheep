@@ -32,8 +32,10 @@ module ElectricSheep
       protected
 
       def fetch_option(name)
-        explicit_option(name) || register_default_option(name) ||
-          default_option(name)
+        return explicit_option(name) if explicit_option?(name)
+        registered = register_default_option(name)
+        return registered unless registered.nil?
+        default_option(name)
       end
 
       private

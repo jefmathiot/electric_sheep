@@ -16,6 +16,8 @@ describe ElectricSheep::Metadata::Agent do
     option :secret, secret: true
     option :public
     option :foobar, default: 'local'
+    option :flag, default: true
+    option :format
   end
 
   describe AgentKlazz do
@@ -45,6 +47,19 @@ describe ElectricSheep::Metadata::Agent do
           .expects(:defaults_for)
           .with('agent_klazz', 'id').returns(foobar: 'value')
         subject.new(config, agent: 'id').option(:foobar).must_equal 'value'
+      end
+
+      it 'lets a registered false default win over a true local default' do
+        ElectricSheep::Agents::Register
+          .expects(:defaults_for).returns(flag: false)
+        subject.new(config, agent: 'id').option(:flag).must_equal false
+      end
+
+      it 'lets an explicit false win over a registered default' do
+        ElectricSheep::Agents::Register
+          .stubs(:defaults_for).returns(flag: true)
+        subject.new(config, agent: 'id', flag: false)
+               .option(:flag).must_equal false
       end
 
       it 'prefers a default a locally defined default value for option' do
