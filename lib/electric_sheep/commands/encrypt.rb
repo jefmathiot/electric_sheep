@@ -6,6 +6,8 @@ module ElectricSheep
       include DeleteSource
 
       register as: 'encrypt'
+      requires_tools 'gpg', package: 'gnupg'
+      requires_tools 'gpg', package: 'gnupg', on: :master
 
       option :public_key, required: true
 

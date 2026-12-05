@@ -324,6 +324,32 @@ describe ElectricSheep::Interactors::SshInteractor do
     ensure_scp :directory, :download
     ensure_scp :directory, :upload
   end
+
+  describe 'managing entries' do
+    it 'lists the entries of a directory' do
+      interactor.expects(:exec)
+                .with('if [ -d /my\ dir ]; then ls -A1 /my\ dir; fi')
+                .returns(out: "a\nb c\n", err: '', exit_status: 0)
+      interactor.list_files('/my dir').must_equal ['a', 'b c']
+    end
+
+    it 'returns no entries for a missing directory' do
+      interactor.expects(:exec).returns(out: '', err: '', exit_status: 0)
+      interactor.list_files('/nope').must_equal []
+    end
+
+    it 'deletes an entry' do
+      interactor.expects(:exec).with('rm -rf /backups/b\ c')
+      interactor.delete_entry!('/backups', 'b c')
+    end
+
+    it 'refuses unsafe entry names' do
+      ['', '.', '..', 'a/b'].each do |name|
+        proc { interactor.delete_entry!('/backups', name) }
+          .must_raise ElectricSheep::SheepException
+      end
+    end
+  end
 end
 
 describe ElectricSheep::Interactors::SshInteractor::PrivateKey do

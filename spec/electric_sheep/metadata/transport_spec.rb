@@ -39,3 +39,28 @@ describe ElectricSheep::Metadata::Transport do
     subject.new(config, agent: 'foo').agent_klazz.must_equal Object
   end
 end
+
+describe ElectricSheep::Metadata::Transport, 'keep option' do
+  let(:config) { ElectricSheep::Config.new }
+
+  def build(keep)
+    subject.new(config, action: :copy, agent: 'scp', to: 'h', keep: keep)
+  end
+
+  it 'defines the option' do
+    subject.options.include?(:keep).must_equal true
+  end
+
+  it 'validates the keep option' do
+    [3, { last: 3, daily: 7, weekly: 4, monthly: 6 }].each do |keep|
+      transport = build(keep)
+      transport.validate
+      transport.errors[:keep].must_be_nil
+    end
+    [0, { yearly: 1 }, { last: -1 }, 'x'].each do |keep|
+      transport = build(keep)
+      transport.validate.must_equal false
+      transport.errors[:keep].wont_be_nil
+    end
+  end
+end

@@ -3,7 +3,7 @@ module ElectricSheep
     class Base
       delegate :expand_path, to: :directories
 
-      attr_reader :session, :directories
+      attr_reader :session, :directories, :host
 
       def initialize(host, job, logger = nil)
         @host = host

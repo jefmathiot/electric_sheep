@@ -7,6 +7,8 @@ module ElectricSheep
         include Command
 
         register as: 'mongodb_dump'
+        requires_tools 'mongodump', package: 'mongodb-database-tools'
+        requires_tools 'mongosh', package: 'mongodb-mongosh'
 
         option :user
         option :password, secret: true

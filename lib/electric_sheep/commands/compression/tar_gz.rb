@@ -4,8 +4,10 @@ module ElectricSheep
       class TarGz
         include ElectricSheep::Command
         include DeleteSource
+        include TarArchive
 
         register as: 'tar_gz'
+        requires_tools 'tar', package: 'tar'
         option :exclude
 
         def perform!
@@ -18,10 +20,6 @@ module ElectricSheep
 
         private
 
-        def input_path
-          shell.safe(shell.expand_path(input.path))
-        end
-
         def compress!(input_path, archive)
           shell.exec cmd(input_path, archive)
           delete_source! input_path
@@ -31,16 +29,8 @@ module ElectricSheep
           cmd = "cd #{File.dirname(input_path)};"
           cmd << ' tar'
           exclude(cmd)
-          cmd << " -cvzf #{shell.safe(shell.expand_path(archive.path))} "
+          cmd << " -cvzf #{archive_path(archive)} "
           cmd << "#{File.basename(input_path)} 1>&2"
-        end
-
-        def exclude(cmd)
-          return unless input.directory?
-          paths = option(:exclude)
-          (paths.is_a?(Enumerable) && paths || [paths]).compact.each do |path|
-            cmd << " --exclude #{shell.safe(path)}"
-          end
         end
       end
     end

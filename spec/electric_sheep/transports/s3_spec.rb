@@ -91,6 +91,67 @@ describe ElectricSheep::Transports::S3 do
       end
     end
 
+    describe 'managing entries' do
+      let(:files) { mock }
+      let(:directories) { stub }
+
+      before do
+        connection = stub(directories: directories)
+        interactor.stubs(:connection).returns(connection)
+        directories.stubs(:get).with('bucket')
+                   .returns(stub(files: files))
+      end
+
+      def page(keys, truncated: false)
+        items = keys.map { |k| stub(key: k) }
+        items.define_singleton_method(:is_truncated) { truncated }
+        items
+      end
+
+      it 'lists the names under the prefix, non recursively' do
+        files.expects(:all).with(prefix: 'a/b/', delimiter: '/', marker: nil)
+             .returns(page(['a/b/', 'a/b/x.tar', 'a/b/y z', 'a/b/sub/z']))
+        interactor.list_files('bucket/a/b').must_equal ['x.tar', 'y z']
+      end
+
+      it 'lists the bucket root' do
+        files.expects(:all).with(prefix: '', delimiter: '/', marker: nil)
+             .returns(page(['x.tar']))
+        interactor.list_files('bucket').must_equal ['x.tar']
+      end
+
+      it 'follows truncated listings' do
+        files.expects(:all).with(prefix: '', delimiter: '/', marker: nil)
+             .returns(page(['a'], truncated: true))
+        files.expects(:all).with(prefix: '', delimiter: '/', marker: 'a')
+             .returns(page(['b']))
+        interactor.list_files('bucket').must_equal %w[a b]
+      end
+
+      it 'returns no names for a missing bucket' do
+        directories.stubs(:get).with('nope').returns(nil)
+        interactor.list_files('nope/a').must_equal []
+      end
+
+      it 'deletes an object by key' do
+        files.expects(:head).with('a/b/x.tar').returns(file = mock)
+        file.expects(:destroy)
+        interactor.delete_entry!('bucket/a/b', 'x.tar')
+      end
+
+      it 'tolerates a missing object' do
+        files.expects(:head).with('x.tar').returns(nil)
+        interactor.delete_entry!('bucket', 'x.tar')
+      end
+
+      it 'refuses unsafe entry names' do
+        ['', 'a/b'].each do |name|
+          proc { interactor.delete_entry!('bucket', name) }
+            .must_raise ElectricSheep::SheepException
+        end
+      end
+    end
+
     describe 'handling multipart upload' do
       let(:source) { mock }
 

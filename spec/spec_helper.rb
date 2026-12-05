@@ -22,5 +22,6 @@ require 'support/command'
 require 'support/queue'
 require 'support/transport'
 require 'support/files'
+require 'support/tools'
 
 ENV['ELECTRIC_SHEEP_HOME'] = Dir.mktmpdir

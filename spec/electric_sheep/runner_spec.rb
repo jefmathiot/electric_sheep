@@ -217,6 +217,22 @@ describe ElectricSheep::Runner do
         runner.run!.must_equal false
       end
 
+      it 'records the status when a notifier tracks changes' do
+        expects_notifications
+        notifiers.first.stubs(:condition).returns(:change)
+        ElectricSheep::Notifiers::StatusStore.any_instance.expects(:write)
+                                             .with(:success)
+        logger.expects(:info).in_sequence(script).with(regexp_matches(/completed/))
+        runner.run!
+      end
+
+      it 'does not record the status otherwise' do
+        expects_notifications
+        ElectricSheep::Notifiers::StatusStore.any_instance.expects(:write).never
+        logger.expects(:info).in_sequence(script).with(regexp_matches(/completed/))
+        runner.run!
+      end
+
       it 'ingores failed notifiers' do
         expects_notifications.last.raises('Another error')
         logger.expects(:error).in_sequence(script).with('Another error')

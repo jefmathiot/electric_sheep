@@ -2,6 +2,7 @@ module ElectricSheep
   module Runnable
     extend ActiveSupport::Concern
     include Agent
+    include RequiredTools
 
     attr_reader :input
 

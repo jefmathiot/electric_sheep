@@ -39,13 +39,50 @@ module ElectricSheep
 
       protected
 
+      def retention_directory(interactor)
+        return super if output.local?
+
+        [output.bucket, output.parent].compact.join('/')
+      end
+
       def with_directory(&_)
         paths = option(:to).split('/')
         bucket = paths.shift
         yield bucket, paths.empty? ? nil : paths.join('/')
       end
 
+      # Key listing helpers of the S3 interactor
+      module Listing
+        private
+
+        def split_directory(directory)
+          bucket, prefix = directory.split('/', 2)
+          [bucket, prefix.present? ? "#{prefix.chomp('/')}/" : '']
+        end
+
+        def list_keys(files, prefix)
+          keys = []
+          marker = nil
+          loop do
+            page = list_page(files, prefix, marker)
+            keys.concat(page.map(&:key))
+            break unless page.respond_to?(:is_truncated) && page.is_truncated
+
+            marker = page.last.key
+          end
+          keys
+        end
+
+        def list_page(files, prefix, marker)
+          # The local provider (tests) lists everything and takes no options
+          opts = { prefix: prefix, delimiter: '/', marker: marker }
+          files.method(:all).arity.zero? ? files.all : files.all(**opts)
+        end
+      end
+
       class S3Interactor
+        include Listing
+
         def initialize(access_key_id, secret_key, region)
           @access_key_id = access_key_id
           @secret_key = secret_key
@@ -78,6 +115,26 @@ module ElectricSheep
 
         def stat(resource)
           remote_file_length(resource)
+        end
+
+        # Names of the objects directly under "bucket/prefix" (the keys
+        # are listed with the "/" delimiter, nothing is listed recursively).
+        def list_files(directory)
+          bucket, prefix = split_directory(directory)
+          files = remote_directory(bucket)&.files
+          return [] unless files
+
+          list_keys(files, prefix).filter_map do |key|
+            name = key.delete_prefix(prefix) if key.start_with?(prefix)
+            name unless name.blank? || name.include?('/')
+          end
+        end
+
+        def delete_entry!(directory, name)
+          raise SheepException, "Invalid entry name \"#{name}\"" unless name.present? && !name.include?('/')
+
+          bucket, prefix = split_directory(directory)
+          remote_directory(bucket).files.head("#{prefix}#{name}")&.destroy
         end
 
         private

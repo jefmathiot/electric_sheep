@@ -4,7 +4,10 @@ require 'timecop'
 describe ElectricSheep::Commands::Database::MySQLDump do
   include Support::Command
 
-  it { defines_options :user, :password, :exclude_tables }
+  it {
+    defines_options :user, :password, :exclude_tables, :single_transaction,
+                    :routines, :triggers
+  }
 
   it 'should have registered as the "mysql_dump" agent of type command' do
     ElectricSheep::Agents::Register.command('mysql_dump').must_equal subject
@@ -33,6 +36,13 @@ describe ElectricSheep::Commands::Database::MySQLDump do
       ElectricSheep::Resources::Database.new name: '$MyDatabase'
     end
     let(:input) { database }
+    let(:consistency) { ' --single-transaction --routines --triggers' }
+
+    before do
+      agent_metadata.stubs(:single_transaction).returns(true)
+      agent_metadata.stubs(:routines).returns(true)
+      agent_metadata.stubs(:triggers).returns(true)
+    end
 
     describe 'not excluding tables' do
       before do
@@ -44,7 +54,8 @@ describe ElectricSheep::Commands::Database::MySQLDump do
         agent_metadata.stubs(:password).returns(nil)
         escapes '$MyDatabase', output_path
         expects_db_stat
-        ensure_execution ['mysqldump', " \\$MyDatabase > #{safe_output_path}"]
+        ensure_execution ['mysqldump', consistency,
+                          " \\$MyDatabase > #{safe_output_path}"]
       end
 
       it 'appends credentials to the command' do
@@ -56,7 +67,41 @@ describe ElectricSheep::Commands::Database::MySQLDump do
         expects_db_stat(creds)
         ensure_execution(%w(mysqldump)
                          .concat(creds)
+                         .<<(consistency)
                          .<<(" \\$MyDatabase > #{safe_output_path}"))
+      end
+    end
+
+    describe 'without routines and triggers' do
+      before do
+        agent_metadata.stubs(:routines).returns(false)
+        agent_metadata.stubs(:triggers).returns(false)
+        agent_metadata.stubs(:exclude_tables).returns(nil)
+        agent_metadata.stubs(:user).returns(nil)
+        agent_metadata.stubs(:password).returns(nil)
+      end
+
+      it 'drops both flags' do
+        escapes '$MyDatabase', output_path
+        expects_db_stat
+        ensure_execution ['mysqldump', ' --single-transaction',
+                          " \\$MyDatabase > #{safe_output_path}"]
+      end
+    end
+
+    describe 'without a single transaction' do
+      before do
+        agent_metadata.stubs(:single_transaction).returns(false)
+        agent_metadata.stubs(:exclude_tables).returns(nil)
+        agent_metadata.stubs(:user).returns(nil)
+        agent_metadata.stubs(:password).returns(nil)
+      end
+
+      it 'drops the flag but keeps routines and triggers' do
+        escapes '$MyDatabase', output_path
+        expects_db_stat
+        ensure_execution ['mysqldump', ' --routines --triggers',
+                          " \\$MyDatabase > #{safe_output_path}"]
       end
     end
 
@@ -71,6 +116,7 @@ describe ElectricSheep::Commands::Database::MySQLDump do
         escapes '$MyDatabase', output_path, '$my_table'
         expects_db_stat
         ensure_execution(%w(mysqldump)
+                         .<<(consistency)
                          .<<(' --ignore-table=\\$MyDatabase.\\$my_table')
                          .<<(" \\$MyDatabase > #{safe_output_path}"))
       end
@@ -80,6 +126,7 @@ describe ElectricSheep::Commands::Database::MySQLDump do
         escapes '$MyDatabase', output_path, '$table1', '$table2'
         expects_db_stat
         ensure_execution(%w(mysqldump)
+                         .<<(consistency)
                          .<<(' --ignore-table=\\$MyDatabase.\\$table1')
                          .<<(' --ignore-table=\\$MyDatabase.\\$table2')
                          .<<(" \\$MyDatabase > #{safe_output_path}"))

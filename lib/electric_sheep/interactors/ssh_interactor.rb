@@ -2,7 +2,7 @@ module ElectricSheep
   module Interactors
     class SshInteractor < Base
       include ShellStat
-      include Helpers::ShellSafe
+      include RemoteEntries
 
       # standard: accept unknown hosts and remember them, reject changed keys
       # strict: only accept hosts already present in the known_hosts file

@@ -1,4 +1,5 @@
 require 'electric_sheep/agent'
+require 'electric_sheep/required_tools'
 require 'electric_sheep/runnable'
 require 'electric_sheep/command'
 require 'electric_sheep/transport'

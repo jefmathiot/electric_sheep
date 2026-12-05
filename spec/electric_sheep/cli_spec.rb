@@ -2,6 +2,8 @@ require 'spec_helper'
 require 'electric_sheep/cli'
 
 describe ElectricSheep::CLI do
+  before { stub_tool_checks }
+
   let(:logger) { mock }
   let(:config) { mock }
 

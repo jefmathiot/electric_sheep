@@ -5,9 +5,14 @@ module ElectricSheep
         include SQLDump
 
         register as: 'mysql_dump'
+        requires_tools 'mysqldump', 'mysql',
+                       package: 'default-mysql-client | mariadb-client'
 
         option :user
         option :password, secret: true
+        option :single_transaction, default: true
+        option :routines, default: true
+        option :triggers, default: true
 
         def perform!
           logger.info "Creating a dump of the \"#{input.basename}\" " \
@@ -26,6 +31,7 @@ module ElectricSheep
         def dump_cmd(dump)
           ['mysqldump']
             .concat(credentials)
+            .concat(consistency_options)
             .concat(ignore_tables)
             .<< " #{shell.safe(input.name)} > "
             .<< shell.safe(shell.expand_path(dump.path))
@@ -53,6 +59,15 @@ module ElectricSheep
             ' --password=',
             logger_safe(shell.safe(option(:password)))
           ]
+        end
+
+        # Consistent InnoDB dumps including stored procedures and triggers.
+        def consistency_options
+          flags = ''
+          flags << ' --single-transaction' if option(:single_transaction)
+          flags << ' --routines' if option(:routines)
+          flags << ' --triggers' if option(:triggers)
+          [flags]
         end
 
         def ignore_tables

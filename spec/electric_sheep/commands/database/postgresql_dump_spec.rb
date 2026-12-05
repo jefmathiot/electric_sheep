@@ -5,7 +5,7 @@ describe ElectricSheep::Commands::Database::PostgreSQLDump do
   include Support::Command
 
   it do
-    defines_options :user, :password, :sudo_as, :login_host, :exclude_tables
+    defines_options :user, :password, :sudo_as, :login_host, :exclude_tables, :format
   end
 
   it 'should have registered as the "postgresql_dump" agent of type command' do
@@ -40,13 +40,14 @@ describe ElectricSheep::Commands::Database::PostgreSQLDump do
     ensure_execution cmd
   end
 
-  def expects_stat_and_exec(options = [], prolog = [])
+  def expects_stat_and_exec(options = [], prolog = [], dump_options = [])
     expects_db_stat options, prolog
-    expects_exec options, prolog
+    expects_exec options + dump_options, prolog
   end
 
   def stub_metadata(options = {})
-    [:user, :password, :sudo_as, :login_host, :exclude_tables].each do |attr|
+    [:user, :password, :sudo_as, :login_host, :exclude_tables,
+     :format].each do |attr|
       agent_metadata.stubs(attr).returns(options[attr])
     end
   end
@@ -104,6 +105,16 @@ describe ElectricSheep::Commands::Database::PostgreSQLDump do
       end
     end
 
+    describe 'with the plain format' do
+      before { agent_metadata.stubs(:exclude_tables).returns(nil) }
+
+      it 'dumps to a .sql file' do
+        escapes '$MyDatabase', output_path
+        stub_metadata format: 'plain'
+        expects_stat_and_exec
+      end
+    end
+
     describe 'excluding tables' do
       before do
         expects_db_stat
@@ -124,6 +135,29 @@ describe ElectricSheep::Commands::Database::PostgreSQLDump do
                       ' --exclude-table-data=\\$table2',
                       ' --exclude-table=\\$table2']
       end
+    end
+
+    describe 'with the custom format' do
+      let(:output_ext) { '.dump' }
+
+      before { agent_metadata.stubs(:exclude_tables).returns(nil) }
+
+      it 'runs pg_dump -Fc and outputs a .dump file' do
+        escapes '$MyDatabase', output_path
+        stub_metadata format: 'custom'
+        expects_stat_and_exec [], [], [' -Fc']
+      end
+    end
+  end
+
+  describe 'with an unknown format' do
+    it 'fails' do
+      metadata = mock
+      metadata.stubs(:format).returns('tar')
+      input = ElectricSheep::Resources::Database.new name: 'db'
+      command = subject.new(mock, mock, mock, input, metadata)
+      error = proc { command.perform! }.must_raise ElectricSheep::SheepException
+      error.message.must_match(/Invalid PostgreSQL dump format "tar"/)
     end
   end
 end

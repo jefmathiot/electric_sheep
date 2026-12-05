@@ -97,6 +97,7 @@ describe ElectricSheep::Transport do
       local_interactor.expects(:in_session).in_sequence(seq).yields
       hosts.stubs(:get).with('localhost').returns(localhost)
       agent_metadata.stubs(:agent).returns('airplane')
+      agent_metadata.stubs(:keep).returns(nil)
     end
 
     [NoRemoteResourceTransportKlazz, NoRemoteInteractorTransportKlazz]
@@ -180,6 +181,59 @@ describe ElectricSheep::Transport do
           end
         end
       end
+    end
+  end
+
+  describe 'pruning' do
+    let(:interactor) { mock }
+    let(:output) do
+      stub(name: 'db-20240105-101010.tar', basename: 'db',
+           extension: '.tar', path: 'backups/db-20240105-101010.tar')
+    end
+    let(:transport) do
+      TransportKlazz.new(job, logger, hosts, resource, agent_metadata)
+    end
+
+    before { transport.stubs(:output).returns(output) }
+
+    it 'does nothing without the keep option' do
+      agent_metadata.stubs(:keep).returns(nil)
+      interactor.expects(:list_files).never
+      transport.send(:prune!, interactor)
+    end
+
+    it 'deletes the expired siblings in the expanded directory' do
+      agent_metadata.stubs(:keep).returns(1)
+      interactor.expects(:expand_path).with('backups').returns('/h/backups')
+      interactor.expects(:list_files).with('/h/backups').returns(
+        ['db-20240101-101010.tar', 'db-20240105-101010.tar',
+         'other-20240101-101010.tar', 'db-20240101-101010.tar.gz']
+      )
+      interactor.expects(:delete_entry!)
+                .with('/h/backups', 'db-20240101-101010.tar')
+      logger.stubs(:info)
+      transport.send(:prune!, interactor)
+    end
+
+    it 'warns instead of failing when listing fails' do
+      agent_metadata.stubs(:keep).returns(1)
+      interactor.stubs(:expand_path).returns('/h')
+      interactor.expects(:list_files).raises('boom')
+      logger.expects(:warn).with(regexp_matches(/boom/))
+      transport.send(:prune!, interactor)
+    end
+
+    it 'warns and carries on when a deletion fails' do
+      agent_metadata.stubs(:keep).returns(1)
+      interactor.stubs(:expand_path).returns('/h')
+      interactor.stubs(:list_files).returns(
+        ['db-20240101-101010.tar', 'db-20240102-101010.tar']
+      )
+      interactor.expects(:delete_entry!).twice
+                .raises('denied').then.returns(nil)
+      logger.stubs(:info)
+      logger.expects(:warn).with(regexp_matches(/denied/))
+      transport.send(:prune!, interactor)
     end
   end
 end

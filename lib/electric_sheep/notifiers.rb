@@ -1,3 +1,7 @@
 require 'electric_sheep/notifier'
+require 'electric_sheep/notifiers/status_store'
 require 'electric_sheep/notifiers/template'
+require 'electric_sheep/notifiers/http'
 require 'electric_sheep/notifiers/email'
+require 'electric_sheep/notifiers/webhook'
+require 'electric_sheep/notifiers/ping'

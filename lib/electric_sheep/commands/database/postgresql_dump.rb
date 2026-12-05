@@ -5,14 +5,21 @@ module ElectricSheep
         include SQLDump
 
         register as: 'postgresql_dump'
+        requires_tools 'pg_dump', 'psql', package: 'postgresql-client'
+        requires_tools 'sudo', package: 'sudo',
+                               condition: -> { option(:sudo_as) }
+
+        FORMATS = %w[plain custom].freeze
 
         option :sudo_as
         option :login_host
+        option :format, default: 'plain'
 
         def perform!
+          ensure_valid_format!
           logger.info "Creating a dump of the \"#{input.basename}\" " \
                       'PostgreSQL database'
-          file_resource(host, extension: '.sql').tap do |dump|
+          file_resource(host, extension: custom_format? ? '.dump' : '.sql').tap do |dump|
             shell.exec(*cmd(dump))
           end
         end
@@ -32,6 +39,7 @@ module ElectricSheep
         def cmd_options
           login_options('pg_dump')
             .concat(login_host_option)
+            .concat(format_option)
             .concat(ignore_tables)
         end
 
@@ -44,6 +52,25 @@ module ElectricSheep
 
         def database_size_query(db)
           "SELECT pg_database_size('#{db}')"
+        end
+
+        def dump_format
+          option(:format)
+        end
+
+        def custom_format?
+          dump_format.to_s == 'custom'
+        end
+
+        def format_option
+          custom_format? ? [' -Fc'] : []
+        end
+
+        def ensure_valid_format!
+          return if dump_format.nil? || FORMATS.include?(dump_format.to_s)
+          raise SheepException, 'Invalid PostgreSQL dump format ' \
+                                "\"#{dump_format}\", expected " \
+                                "#{FORMATS.map { |f| "\"#{f}\"" }.join(' or ')}"
         end
 
         def login_host_option

@@ -7,6 +7,7 @@ module ElectricSheep
       end
 
       def decrypt
+        RequiredTools.ensure_on_master!('gpg', package: 'gnupg')
         Crypto.gpg.string(Spawn).decrypt(@options.with, @cipher_text)
       end
     end

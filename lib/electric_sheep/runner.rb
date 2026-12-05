@@ -30,6 +30,13 @@ module ElectricSheep
                     .new(job, @config.hosts, logger, metadata).notify!
           end
         end
+        record_status(job)
+      end
+
+      # Remember the job status for the "change" notification condition.
+      def record_status(job)
+        return unless job.notifiers.any? { |m| m.respond_to?(:condition) && m.condition == :change }
+        Notifiers::StatusStore.new(@config.hosts.localhost, job).write(job.status)
       end
 
       def rescue_job

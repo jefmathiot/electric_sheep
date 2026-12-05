@@ -43,6 +43,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'lumberjack', '~> 1.2'
   spec.add_dependency 'mail', '~> 2.8'
   spec.add_dependency 'net-scp', '~> 4.0'
+  spec.add_dependency 'net-sftp', '~> 4.0'
   spec.add_dependency 'net-ssh', '~> 8.0'
   spec.add_dependency 'premailer', '~> 1.21'
   spec.add_dependency 'table_print', '~> 1.5'

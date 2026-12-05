@@ -19,6 +19,7 @@ module ElectricSheep
       logging_options
       def encrypt(secret)
         rescued(true) do
+          RequiredTools.ensure_on_master!('gpg', package: 'gnupg')
           cipher = Crypto.gpg.string(Spawn)
           STDOUT.puts cipher.encrypt(
             options[:key],
@@ -39,6 +40,7 @@ module ElectricSheep
       logging_options
       def decrypt(input, output)
         rescued(true) do
+          RequiredTools.ensure_on_master!('gpg', package: 'gnupg')
           cipher = Crypto.gpg.file(Spawn)
           cipher.decrypt(options[:key], input, output)
         end
@@ -168,6 +170,8 @@ module ElectricSheep
            aliases: %w(-y), type: :boolean,
            desc: 'Don\'t ask for confirmation before updating the key cache'
     def hostkeys
+      RequiredTools.ensure_on_master!('ssh-keyscan', 'ssh-keygen',
+                                      package: 'openssh-client')
       Util::SshHostKeys.refresh(configuration, stdout_logger, options[:yes])
     end
 

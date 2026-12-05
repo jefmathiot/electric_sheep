@@ -1,2 +1,5 @@
 require 'electric_sheep/transports/scp'
 require 'electric_sheep/transports/s3'
+require 'electric_sheep/transports/sftp'
+require 'electric_sheep/transports/rsync'
+require 'electric_sheep/transports/rclone'

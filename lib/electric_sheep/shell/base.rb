@@ -22,10 +22,24 @@ module ElectricSheep
             klazz = cmd_metadata.agent_klazz
             command = klazz.new(@job, @logger, self, cmd_input, cmd_metadata)
             cmd_metadata.monitored do
+              ensure_tools!(command)
               command.run!
             end
           end
         end
+      end
+
+      # Tools are looked up where they are used: on the host of the shell, and
+      # on the master for the ones used locally by a remote command.
+      def ensure_tools!(command)
+        host_tools = command.required_tools(:host)
+        master_tools = command.required_tools(:master)
+        return if (host_tools + master_tools).empty?
+
+        host_tools, master_tools = split_tools(host_tools, master_tools)
+        checker = RequiredTools::Checker
+        checker.ensure!(host_tools, interactor, host.to_s, @logger)
+        checker.ensure!(master_tools, Spawn, checker::MASTER, @logger)
       end
 
       def local?
@@ -34,6 +48,13 @@ module ElectricSheep
 
       def remote?
         !@host.local?
+      end
+
+      private
+
+      # A local shell is the master: everything is checked in one go
+      def split_tools(host_tools, master_tools)
+        local? ? [host_tools + master_tools, []] : [host_tools, master_tools]
       end
     end
   end

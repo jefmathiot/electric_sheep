@@ -12,6 +12,7 @@ module ElectricSheep
     end
 
     def run!
+      ensure_tools!(:master, RequiredTools::Checker::MASTER) { local_interactor }
       in_sessions do
         input.local? ? perform_upload : perform_download
       end
@@ -31,9 +32,11 @@ module ElectricSheep
     def in_sessions(&_)
       local_interactor.in_session do
         remote_interactor.in_session do
+          ensure_tools!(:host) { remote_interactor }
           log_run
           yield
-          stat!(output, output.local? ? local_interactor : remote_interactor)
+          stat!(output, output_interactor)
+          prune!(output_interactor)
         end
       end
     end
@@ -63,6 +66,25 @@ module ElectricSheep
     rescue Exception => e
       logger.warn 'Unable to stat resource of type ' \
         "#{resource.type}: #{e.message}"
+    end
+
+    def output_interactor
+      output.local? ? local_interactor : remote_interactor
+    end
+
+    # Directory (in the interactor's terms) holding the output
+    def retention_directory(interactor)
+      interactor.expand_path(File.dirname(output.path))
+    end
+
+    # A failure never fails the job: the transfer itself succeeded.
+    def prune!(interactor)
+      keep = option(:keep)
+      return if keep.nil?
+      Retention::Pruner.new(interactor, retention_directory(interactor),
+                            output, keep, logger).run!
+    rescue StandardError => e
+      logger.warn "Unable to apply the retention policy: #{e.message}"
     end
 
     def move?
@@ -97,6 +119,10 @@ module ElectricSheep
     end
 
     module ClassMethods
+      def default_tool_scope
+        :master
+      end
+
       def register(options = {})
         ElectricSheep::Agents::Register.register(options.merge(transport: self))
       end

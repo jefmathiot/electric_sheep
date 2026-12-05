@@ -1,4 +1,8 @@
 require 'electric_sheep/interactors/base'
 require 'electric_sheep/interactors/shell_stat'
+require 'electric_sheep/interactors/entries'
 require 'electric_sheep/interactors/shell_interactor'
 require 'electric_sheep/interactors/ssh_interactor'
+require 'electric_sheep/interactors/sftp_interactor'
+require 'electric_sheep/interactors/rsync_interactor'
+require 'electric_sheep/interactors/rclone_interactor'
