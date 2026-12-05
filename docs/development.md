@@ -2,7 +2,9 @@
 
 ## Setup
 
-Requires Ruby >= 3.3 (the repository pins its version in `.ruby-version`).
+Requires the Ruby version pinned in `.ruby-version` (4.0). The same version
+is used by the CI and embedded in the packages: `packaging/build.sh` refuses to
+build if `RUBY_VERSION` in `packaging/Dockerfile` differs from `.ruby-version`.
 
 ```
 bundle install

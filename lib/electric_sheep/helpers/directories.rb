@@ -1,4 +1,3 @@
-require 'pathname'
 require 'fileutils'
 
 module ElectricSheep

@@ -34,7 +34,7 @@ container (mysql_dump + tar_gz + SCP), then purges the package. Use
 
 | Path | Content |
 |---|---|
-| `/opt/electric_sheep/embedded` | Ruby (compiled from source, independent of the system Ruby) |
+| `/opt/electric_sheep/embedded` | Ruby 4.0 (compiled from source, independent of the system Ruby) |
 | `/opt/electric_sheep/app` | Electric Sheep IO |
 | `/opt/electric_sheep/vendor/bundle` | Locked gem dependencies (`Gemfile.lock`) |
 | `/usr/bin/electric_sheep` | Command wrapper |
@@ -62,7 +62,7 @@ keeps `/etc/electric_sheep`, `/var/lib/electric_sheep` and the system user.
 
 ## From source (gem)
 
-Requires Ruby >= 3.3.
+Requires Ruby >= 4.0.
 
 ```
 git clone https://github.com/servebox/electric_sheep.git

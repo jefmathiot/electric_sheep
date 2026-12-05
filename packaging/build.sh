@@ -15,6 +15,14 @@ root="$(cd "$here/.." && pwd)"
 source "$here/dists.sh"
 
 mapfile -t targets < <(resolve_dists "$@")
+
+# The packages must embed the Ruby used for development and CI
+ruby_version="$(sed -n 's/^ARG RUBY_VERSION=//p' "$here/Dockerfile")"
+if [ "$ruby_version" != "$(cat "$root/.ruby-version")" ]; then
+  echo "Ruby $ruby_version in packaging/Dockerfile differs from .ruby-version" \
+       "($(cat "$root/.ruby-version")): update RUBY_VERSION and RUBY_SHA256" >&2
+  exit 1
+fi
 revision="$(git -C "$root" rev-parse --short=7 HEAD 2>/dev/null || echo unknown)"
 if [ -n "$(git -C "$root" status --porcelain 2>/dev/null)" ]; then
   revision="${revision}-dirty"

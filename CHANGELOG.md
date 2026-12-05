@@ -26,7 +26,7 @@ Please notice we'll use semantic versioning as of 1.0.0.
 
 ### Changed
 
-* Requires Ruby >= 3.3; all dependencies upgraded (ActiveSupport 8, Thor 1,
+* Requires Ruby 4.0 (also embedded in the packages); all dependencies upgraded (ActiveSupport 8, Thor 1,
   net-ssh 8, net-scp 4, Mail 2.9, Premailer 1.x).
 * `fog` replaced by `fog-aws`, `parse-cron` by `fugit`, `posix-spawn` by
   `Open3`; unused `session` and `git_rev` dependencies removed.

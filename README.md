@@ -52,7 +52,7 @@ electric_sheep start -d      # run the scheduler in the background
 
 - Debian/Ubuntu: build the package with `packaging/build.sh <distribution>`
   and install the resulting `.deb` with `sudo apt install ./electric-sheep_*.deb`.
-- From source (Ruby >= 3.3): `bundle install && bundle exec rake build`, then
+- From source (Ruby >= 4.0): `bundle install && bundle exec rake build`, then
   `gem install pkg/electric_sheep-*.gem`.
 
 See [docs/installation.md](docs/installation.md).

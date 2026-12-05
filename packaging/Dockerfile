@@ -9,8 +9,8 @@
 ARG BASE_IMAGE=debian:bookworm
 
 FROM ${BASE_IMAGE} AS ruby
-ARG RUBY_VERSION=3.4.9
-ARG RUBY_SHA256=7bb4d4f5e807cc27251d14d9d6086d182c5b25875191e44ab15b709cd7a7dd9c
+ARG RUBY_VERSION=4.0.10
+ARG RUBY_SHA256=b53eef3371fa5d3e3b74340edcd015f06d5d8853968d4e539a5264fce41ed9f1
 ENV DEBIAN_FRONTEND=noninteractive PREFIX=/opt/electric_sheep
 RUN apt-get update && apt-get install -y --no-install-recommends \
       autoconf bison build-essential ca-certificates curl dpkg-dev file \
