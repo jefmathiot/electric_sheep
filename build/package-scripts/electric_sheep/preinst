@@ -1,7 +1,0 @@
-#!/bin/bash
-#
-# Perform necessary electric_sheep setup steps
-# before package is installed.
-#
-
-echo "You're about to install electric_sheep!"

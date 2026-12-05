@@ -16,9 +16,9 @@ describe ElectricSheep::Commands::Database::MongoDBDump do
 
   def expects_db_stat(creds = [])
     shell.expects(:exec).in_sequence(seq).with(
-      *['mongo \\$MyDatabase']
+      *['mongosh \\$MyDatabase']
         .concat(creds)
-        .<<(' --quiet --eval \'printjson(db.stats())\'')
+        .<<(' --quiet --eval \'JSON.stringify(db.stats())\'')
     ).returns(out: { 'storageSize' => 4096 }.to_json)
   end
 
@@ -31,18 +31,18 @@ describe ElectricSheep::Commands::Database::MongoDBDump do
     let(:input) { database }
 
     it 'executes the backup command' do
-      metadata.stubs(:user).returns(nil)
-      metadata.stubs(:password).returns(nil)
+      agent_metadata.stubs(:user).returns(nil)
+      agent_metadata.stubs(:password).returns(nil)
       escapes '$MyDatabase', output_path
       expects_db_stat
       ensure_execution(['mongodump -d \\$MyDatabase',
                         " -o #{safe_output_path}",
-                        ' &> /dev/null'])
+                        ' > /dev/null 2>&1'])
     end
 
     it 'appends credentials to the command' do
-      metadata.stubs(:user).returns('$operator')
-      metadata.stubs(:password).returns('$secret')
+      agent_metadata.stubs(:user).returns('$operator')
+      agent_metadata.stubs(:password).returns('$secret')
       escapes '$operator', '$secret', '$MyDatabase', output_path
       creds = [' -u \\$operator', ' -p ',
                kind_of(ElectricSheep::Command::LoggerSafe)]
@@ -50,7 +50,7 @@ describe ElectricSheep::Commands::Database::MongoDBDump do
       ensure_execution(
         ['mongodump -d \\$MyDatabase', " -o #{safe_output_path}"]
           .concat(creds)
-          .<<(' &> /dev/null')
+          .<<(' > /dev/null 2>&1')
       )
     end
   end

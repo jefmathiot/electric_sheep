@@ -1,4 +1,4 @@
-require 'fog'
+require 'fog/aws'
 
 module ElectricSheep
   module Transports
@@ -89,6 +89,7 @@ module ElectricSheep
         def conn_options
           # TODO: Move somewhere else ?
           if ENV['ELECTRIC_SHEEP_ENV'] == 'test'
+            require 'fog/local'
             local_root = File.basename(Dir.pwd) == 'tmp' ? './s3' : './tmp/s3'
             { provider: 'local', local_root: local_root,
               endpoint: 'http://s3.amazonaws.com' }

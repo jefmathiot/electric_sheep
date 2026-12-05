@@ -4,7 +4,10 @@ module ElectricSheep
       include ShellStat
       include Helpers::ShellSafe
 
-      HOST_KEY_VERIFIERS = { standard: :very, strict: :secure }.freeze
+      # standard: accept unknown hosts and remember them, reject changed keys
+      # strict: only accept hosts already present in the known_hosts file
+      HOST_KEY_VERIFIERS = { standard: :accept_new, strict: :always }.freeze
+      DEFAULT_KEYS = %w(~/.ssh/id_ed25519 ~/.ssh/id_ecdsa ~/.ssh/id_rsa).freeze
 
       def initialize(host, job, user, logger = nil)
         super(host, job, logger)
@@ -53,13 +56,13 @@ module ElectricSheep
       end
 
       def ssh_options
-        key_data = PrivateKey.get_key(private_key, :private).export
+        key_data = PrivateKey.validate!(private_key)
         { port: @host.ssh_port, keys_only: true, auth_methods: %w(publickey),
-          key_data: key_data }.tap do |opts|
+          keys: [], key_data: [key_data], non_interactive: true }.tap do |opts|
           if options.known_hosts
             opts[:user_known_hosts_file] = File.expand_path(options.known_hosts)
           end
-          opts[:paranoid] = host_key_checking
+          opts[:verify_host_key] = host_key_checking
         end
       end
 
@@ -68,13 +71,16 @@ module ElectricSheep
       end
 
       def host_key_checking
-        HOST_KEY_VERIFIERS.fetch(options.host_key_checking&.to_sym, 'standard')
+        mode = (options.host_key_checking || :standard).to_sym
+        HOST_KEY_VERIFIERS.fetch(mode) do
+          raise SheepException, "Unknown host key checking mode \"#{mode}\""
+        end
       end
 
       def private_key
         @host.private_key_data || PrivateKey.from_file(@host.private_key) ||
           @job.private_key_data || PrivateKey.from_file(@job.private_key) ||
-          PrivateKey.from_file('~/.ssh/id_rsa')
+          PrivateKey.default_key
       end
 
       def copy_paths(source, target, context, directory, &_)
@@ -149,10 +155,16 @@ module ElectricSheep
 
       class PrivateKey
         class << self
-          def get_key(key_data, type)
-            ::OpenSSL::PKey::RSA.new(convert_to_pem(key_data)).tap do |key|
-              raise "Not a #{type} key" unless key.send("#{type}?")
-            end
+          # Ensure the key can be parsed (RSA, ECDSA or Ed25519, using either
+          # the PEM or the OpenSSH format) and is not protected by a
+          # passphrase, as we never prompt for one.
+          def validate!(key_data)
+            raise SheepException, 'No SSH private key found' if key_data.blank?
+            Net::SSH::KeyFactory.load_data_private_key(key_data, nil, false)
+            key_data
+          rescue OpenSSL::PKey::PKeyError, ArgumentError,
+                 Net::SSH::Exception, NotImplementedError => e
+            raise SheepException, "Unable to load the SSH private key: #{e}"
           end
 
           def from_file(keyfile)
@@ -162,29 +174,11 @@ module ElectricSheep
             File.read(keyfile)
           end
 
-          private
-
-          def convert_to_pem(key)
-            return openssh_to_pem(key) if openssh?(key)
-            return key if pem?(key)
-            raise 'Key file format not supported'
-          end
-
-          def openssh_to_pem(key)
-            command = "ssh-keygen -f /dev/stdin -e -m pem <<<$(echo #{key})"
-            result = Spawn.exec(command)
-            unless (result[:exit_status]).to_i.zero?
-              raise "Unable to convert private key to PEM: #{result[:err]}"
+          def default_key
+            DEFAULT_KEYS.each do |keyfile|
+              return from_file(keyfile) if File.exist?(File.expand_path(keyfile))
             end
-            result[:out]
-          end
-
-          def pem?(key)
-            key =~ /\A-----BEGIN RSA (PUBLIC|PRIVATE) KEY-----/
-          end
-
-          def openssh?(key)
-            key.start_with?('ssh-rsa')
+            nil
           end
         end
       end

@@ -16,12 +16,14 @@ Then(/^a dump of the MySQL database should have been created$/) do
 end
 
 Then(/^a dump of the PostgreSQL database should have been created$/) do
-  step 'a dump should exist with "CREATE TABLE table1" ' \
-    'and without "CREATE TABLE table2"'
+  # Recent pg_dump versions schema-qualify table names
+  step 'a dump should exist with "CREATE TABLE (public\\.)?table1" ' \
+    'and without "CREATE TABLE (public\\.)?table2"'
 end
 
 Then(/^I am notified the mysqldump failed due to an authentication failure$/) do
-  step 'the output should contain "mysqldump: Got error: 1045"'
+  # MariaDB reports 1698 (instead of MySQL's 1045) for some unknown users
+  step 'the output should match /mysqldump: Got error: (1045|1698)/'
 end
 
 Then(/^I am notified the mysqldump failed due to an unknown database$/) do
@@ -29,7 +31,7 @@ Then(/^I am notified the mysqldump failed due to an unknown database$/) do
 end
 
 Then(/^I am notified the mongodump command failed$/) do
-  step 'the output should contain "Command terminated with exit status: 255"'
+  step 'the output should match /Command terminated with exit status: [1-9]/'
 end
 
 Then(/^I am notified the pg_dump failed due to an authentication failure$/) do

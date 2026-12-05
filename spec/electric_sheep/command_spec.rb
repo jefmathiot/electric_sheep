@@ -5,13 +5,13 @@ describe ElectricSheep::Command do
     include ElectricSheep::Command
   end
 
-  [:job, :logger, :shell, :resource, :metadata].each do |m|
+  [:job, :logger, :shell, :resource, :agent_metadata].each do |m|
     let(m) { mock }
   end
 
   describe CommandKlazz do
     let(:command) do
-      subject.new(job, logger, shell, resource, metadata)
+      subject.new(job, logger, shell, resource, agent_metadata)
     end
 
     it 'makes initialization options available' do
@@ -28,8 +28,8 @@ describe ElectricSheep::Command do
     end
 
     # TODO: Move to an agent spec
-    it 'extracts options from metadata' do
-      metadata.expects(:some_option).returns('VALUE')
+    it 'extracts options from agent_metadata' do
+      agent_metadata.expects(:some_option).returns('VALUE')
       command.send(:option, :some_option).must_equal 'VALUE'
     end
 

@@ -20,9 +20,10 @@ module ElectricSheep
         msg.from option(:from)
         msg.to option(:to)
         msg.subject subject
+        body = html_body(msg)
         msg.html_part = Mail::Part.new.tap do |part|
           part.content_type 'text/html; charset=UTF-8'
-          part.body html_body
+          part.body body
         end
         deliver(msg)
       end
@@ -37,10 +38,10 @@ module ElectricSheep
         end
       end
 
-      def html_body
+      def html_body(msg)
         preflight Template.new('email.html')
           .render job: job,
-                  assets_url: assets_url,
+                  asset_resolver: inline_assets(msg),
                   time: Time.now.getlocal,
                   timezone: Time.now.getlocal.zone,
                   hostname: `hostname`.chomp
@@ -56,9 +57,18 @@ module ElectricSheep
         msg.deliver
       end
 
-      def assets_url
-        "http://assets.electricsheep.io/#{ElectricSheep::VERSION}/" \
-          'notifiers/email'
+      # Embed images as inline attachments (Content-ID) so that the
+      # notification does not depend on any external web server.
+      def inline_assets(msg)
+        lambda do |path|
+          name = path.tr('/', '-')
+          msg.attachments.inline[name] = File.binread(asset_path(path)) unless msg.attachments[name]
+          msg.attachments[name].url
+        end
+      end
+
+      def asset_path(path)
+        File.join(ElectricSheep.template_path, 'email', path)
       end
 
       def handle_options(options)

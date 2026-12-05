@@ -22,7 +22,8 @@ module ElectricSheep
           unless force
             print_table(keys)
             print "Replace the public keys in \"#{known_hosts}\"? [Y/n]:"
-            return unless STDIN.gets == 'Y'
+            answer = $stdin.gets.to_s.strip
+            return unless answer.empty? || answer.casecmp?('y')
           end
           remove_keys(known_hosts, keys.map { |key| key[:host] }.uniq, logger)
           append_keys(known_hosts, keys)
@@ -35,7 +36,7 @@ module ElectricSheep
         def remove_keys(known_hosts, hosts, logger)
           return unless File.exist?(known_hosts)
           hosts.each do |hostname|
-            cmd = "ssh-keygen -R -f #{known_hosts} -R #{hostname}"
+            cmd = "ssh-keygen -f #{shell_safe(known_hosts)} -R #{hostname}"
             result = Spawn.exec(cmd, logger)
             next if (result[:exit_status]).to_i.zero?
             logger.warn "Unable to remove keys from \"#{known_hosts}\" " \

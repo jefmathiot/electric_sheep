@@ -36,20 +36,20 @@ describe ElectricSheep::Commands::Database::MySQLDump do
 
     describe 'not excluding tables' do
       before do
-        metadata.stubs(:exclude_tables).returns(nil)
+        agent_metadata.stubs(:exclude_tables).returns(nil)
       end
 
       it 'executes the backup command' do
-        metadata.stubs(:user).returns(nil)
-        metadata.stubs(:password).returns(nil)
+        agent_metadata.stubs(:user).returns(nil)
+        agent_metadata.stubs(:password).returns(nil)
         escapes '$MyDatabase', output_path
         expects_db_stat
         ensure_execution ['mysqldump', " \\$MyDatabase > #{safe_output_path}"]
       end
 
       it 'appends credentials to the command' do
-        metadata.stubs(:user).returns('$operator')
-        metadata.stubs(:password).returns('$secret')
+        agent_metadata.stubs(:user).returns('$operator')
+        agent_metadata.stubs(:password).returns('$secret')
         escapes '$operator', '$secret', '$MyDatabase', output_path
         creds = [' --user=', '\\$operator', ' --password=',
                  kind_of(ElectricSheep::Command::LoggerSafe)]
@@ -62,12 +62,12 @@ describe ElectricSheep::Commands::Database::MySQLDump do
 
     describe 'excluding tables' do
       before do
-        metadata.stubs(:user).returns(nil)
-        metadata.stubs(:password).returns(nil)
+        agent_metadata.stubs(:user).returns(nil)
+        agent_metadata.stubs(:password).returns(nil)
       end
 
       it 'excludes a single table' do
-        metadata.stubs(:exclude_tables).returns('$my_table')
+        agent_metadata.stubs(:exclude_tables).returns('$my_table')
         escapes '$MyDatabase', output_path, '$my_table'
         expects_db_stat
         ensure_execution(%w(mysqldump)
@@ -76,7 +76,7 @@ describe ElectricSheep::Commands::Database::MySQLDump do
       end
 
       it 'excludes multiple tables' do
-        metadata.stubs(:exclude_tables).returns(['$table1', '$table2'])
+        agent_metadata.stubs(:exclude_tables).returns(['$table1', '$table2'])
         escapes '$MyDatabase', output_path, '$table1', '$table2'
         expects_db_stat
         ensure_execution(%w(mysqldump)

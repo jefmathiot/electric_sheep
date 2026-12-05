@@ -33,12 +33,12 @@ describe ElectricSheep do
     end
 
     it 'get the hash from the git repository' do
-      GitRev::Sha.any_instance.expects(:short).returns 'fedcba9'
+      subject.expects(:`).returns "fedcba9\n"
       subject.git_revision.must_equal 'fedcba9'
     end
 
     it 'returns an unknown revision when unable to get it' do
-      GitRev::Sha.any_instance.expects(:short).raises 'An exception'
+      subject.expects(:`).raises 'An exception'
       subject.git_revision.must_equal '-------'
     end
   end

@@ -8,7 +8,7 @@ describe ElectricSheep::Transports::S3 do
     defines_options :access_key_id, :secret_key, :region
   end
 
-  let(:s3) { subject.new(job, logger, hosts, resource, metadata) }
+  let(:s3) { subject.new(job, logger, hosts, resource, agent_metadata) }
 
   it 'should have registered as the "s3" transport' do
     ElectricSheep::Agents::Register.transport('s3').must_equal subject
@@ -16,12 +16,12 @@ describe ElectricSheep::Transports::S3 do
 
   describe 'creating an S3 interactor' do
     before do
-      metadata.expects(:access_key_id).returns('ABCD')
-      metadata.expects(:secret_key).returns('secret')
+      agent_metadata.expects(:access_key_id).returns('ABCD')
+      agent_metadata.expects(:secret_key).returns('secret')
     end
 
     it 'creates an S3 interactor with the default S3 region' do
-      metadata.expects(:region).returns(nil)
+      agent_metadata.expects(:region).returns(nil)
       interactor = s3.remote_interactor
       interactor.must_be_instance_of ElectricSheep::Transports::S3::S3Interactor
       # Good enough...
@@ -29,7 +29,7 @@ describe ElectricSheep::Transports::S3 do
     end
 
     it 'uses the provided S3 region' do
-      metadata.expects(:region).returns('eu-central-1')
+      agent_metadata.expects(:region).returns('eu-central-1')
       s3.remote_interactor.instance_variable_get(:@region)
         .must_equal 'eu-central-1'
     end
@@ -40,7 +40,7 @@ describe ElectricSheep::Transports::S3 do
       resource.stubs(:basename).returns('file')
       resource.stubs(:extension).returns('.ext')
       resource.stubs(:timestamp?).returns(false)
-      metadata.stubs(:to).returns('bucket/path/to')
+      agent_metadata.stubs(:to).returns('bucket/path/to')
       resource = s3.remote_resource
       resource.must_be_instance_of ElectricSheep::Resources::S3Object
       resource.bucket.must_equal 'bucket'
@@ -49,12 +49,12 @@ describe ElectricSheep::Transports::S3 do
     end
 
     it 'uses the default S3 region' do
-      metadata.stubs(:region).returns nil
+      agent_metadata.stubs(:region).returns nil
       ensure_s3_object_created.region.must_equal 'us-east-1'
     end
 
     it 'uses the provided S3 region' do
-      metadata.stubs(:region).returns('eu-central-1')
+      agent_metadata.stubs(:region).returns('eu-central-1')
       ensure_s3_object_created.region.must_equal 'eu-central-1'
     end
   end
@@ -83,12 +83,11 @@ describe ElectricSheep::Transports::S3 do
       end
 
       it 'uses AWS options to build a connection' do
-        connection = interactor.send(:connection)
-        connection.instance_variable_get(:@aws_access_key_id).must_equal 'ABCD'
-        connection.instance_variable_get(:@aws_secret_access_key)
-                  .must_equal 'secret'
-        connection.instance_variable_get(:@region)
-                  .must_equal 'eu-central-1'
+        Fog::Storage.expects(:new).with(
+          provider: 'AWS', aws_access_key_id: 'ABCD',
+          aws_secret_access_key: 'secret', region: 'eu-central-1'
+        ).returns(connection = mock)
+        interactor.send(:connection).must_equal connection
       end
     end
 

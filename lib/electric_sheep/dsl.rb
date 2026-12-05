@@ -122,7 +122,6 @@ module ElectricSheep
 
       def transport(action, options)
         options[:agent] = options.delete(:using)
-        options[:to] = options[:to]
         @subject.add Metadata::Transport.new(@config,
                                              options.merge(action: action))
       end

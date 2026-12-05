@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    remove)
+        if [ -d /run/systemd/system ]; then
+            systemctl daemon-reload >/dev/null 2>&1 || true
+        fi
+        ;;
+    purge)
+        rm -rf /var/log/electric_sheep
+        # Following Debian practice, the electric-sheep system user is kept,
+        # as are /var/lib/electric_sheep and /etc/electric_sheep which may
+        # hold backups and configuration written by the administrator.
+        ;;
+esac
+
+exit 0

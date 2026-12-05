@@ -9,19 +9,19 @@ describe ElectricSheep::Transports::SCP do
 
   describe 'creating a remote interactor' do
     before do
-      metadata.stubs(:as).returns('user')
-      metadata.stubs(:to).returns('some-host')
+      agent_metadata.stubs(:as).returns('user')
+      agent_metadata.stubs(:to).returns('some-host')
     end
 
     let(:input) { mock }
 
     let(:interactor_klazz) { ElectricSheep::Interactors::SshInteractor }
 
-    let(:scp) { subject.new(job, logger, hosts, input, metadata) }
+    let(:scp) { subject.new(job, logger, hosts, input, agent_metadata) }
 
     it 'creates an SSH interactor referencing to the provided host' do
       input.stubs(:local?).returns(true)
-      metadata.stubs(:as).returns('user')
+      agent_metadata.stubs(:as).returns('user')
       scp.expects(:host).with('some-host').returns(host = mock)
       interactor_klazz
         .expects(:new).with(host, job, 'user', logger)

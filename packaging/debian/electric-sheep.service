@@ -1,0 +1,19 @@
+[Unit]
+Description=Electric Sheep IO backup scheduler
+Documentation=https://github.com/servebox/electric_sheep/tree/master/docs
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/electric_sheep/Sheepfile
+
+[Service]
+Type=simple
+User=electric-sheep
+Group=electric-sheep
+WorkingDirectory=/var/lib/electric_sheep
+ExecStart=/usr/bin/electric_sheep start --config /etc/electric_sheep/Sheepfile --logfile /var/log/electric_sheep/electric_sheep.log --pidfile /run/electric_sheep/electric_sheep.pid
+RuntimeDirectory=electric_sheep
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

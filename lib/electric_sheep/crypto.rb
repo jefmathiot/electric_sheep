@@ -30,9 +30,12 @@ module ElectricSheep
           result[:out]
         end
 
+        # `--import-options show-only` lists both public and secret keys
+        # without touching any keyring (required since GnuPG 2.4).
         def keyid(keyfile)
           keylist = exec "#{BASE_COMMAND} --with-colons --fixed-list-mode " \
-                         "--keyid-format 0xlong #{keyfile}"
+                         '--keyid-format 0xlong --import-options show-only ' \
+                         "--import #{keyfile}"
           keylist.split(/\n+/).each do |line|
             return line.split(':')[4] if line =~ /^(pub|sec):/
           end

@@ -2,13 +2,13 @@
 if File.basename(Dir.pwd)=='tmp'
   # Cucumber features
   working_directory File.expand_path('./')
-  ssh_key=File.join('../', 'acceptance', 'id_rsa')
+  ssh_key=File.join('../', 'acceptance', 'ssh', 'id_ed25519')
   gpg_public_key = File.join('../', 'acceptance', 'public_key.gpg')
   dummy= File.expand_path('dummy.file')
 else
   # Manual run
   working_directory File.expand_path("tmp")
-  ssh_key='./acceptance/id_rsa'
+  ssh_key='./acceptance/ssh/id_ed25519'
   gpg_public_key = File.join('./acceptance', 'public_key.gpg')
   dummy= File.expand_path('tmp/dummy.file')
 end
@@ -30,8 +30,8 @@ end
 
 job "encrypt-file-remotely" do
   resource "file", path: 'dummy.file', host: "main-host"
-  remotely as: "vagrant" do
+  remotely as: "sheep" do
     encrypt
   end
-  copy to: "localhost", using: "scp", as: "vagrant"
+  copy to: "localhost", using: "scp", as: "sheep"
 end

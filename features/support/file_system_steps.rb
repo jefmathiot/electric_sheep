@@ -18,7 +18,6 @@ end
 Given(/^a local directory named "(.*?)" containing multiple files$/) do |dir|
   @resource_name = dir
   step "a directory named \"#{@resource_name}\""
-  STDOUT.puts `ls -la tmp`
   with_multiple_files(@resource_name) do |directory, file|
     step "a 102400 byte file named \"#{directory}/#{file}\""
   end

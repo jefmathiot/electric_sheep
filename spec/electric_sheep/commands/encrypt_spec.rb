@@ -30,8 +30,8 @@ describe ElectricSheep::Commands::Encrypt do
       suffix = delete_source ? ' and removes input' : ''
 
       it "encrypts the provided input#{suffix}" do
-        metadata.stubs(:public_key).returns('/path/to/key')
-        metadata.stubs(:delete_source).returns(delete_source)
+        agent_metadata.stubs(:public_key).returns('/path/to/key')
+        agent_metadata.stubs(:delete_source).returns(delete_source)
         shell.expects(:expand_path).at_least(1).with(input.path)
              .returns(input.path)
         # Initial steps
@@ -63,14 +63,38 @@ describe ElectricSheep::Commands::Encrypt do
     ensure_encryption(true)
   end
 
+  executing do
+    let(:output_name) { 'dump-20140605-040302' }
+    let(:output_ext) { '.tar.gz.gpg' }
+    let(:output_type) { :file }
+    let(:input) { file('/tmp/dump.tar.gz') }
+
+    def expects_stat(*); end
+
+    it 'keeps the original extension' do
+      agent_metadata.stubs(:public_key).returns('/path/to/key')
+      agent_metadata.stubs(:delete_source).returns(false)
+      shell.expects(:expand_path).at_least(1).with(input.path)
+           .returns(input.path)
+      logger.expects(:info).with('Encrypting "dump"')
+      expects_key_conversion
+      gpg.expects(:file).with(shell).returns(encryptor = mock)
+      encryptor.expects(:encrypt).with('/tmp/keyfile', input.path, output_path)
+      shell.stubs(:exec)
+      Timecop.travel Time.utc(2014, 6, 5, 4, 3, 2) do
+        command.perform!.name.must_equal "#{output_name}#{output_ext}"
+      end
+    end
+  end
+
   it 'raises when unable to convert public key to the ASCII-armored format' do
-    input = mock(basename: 'file')
-    metadata = mock(public_key: '/path/to/key')
-    command = subject.new(nil, logger = mock, shell, input, metadata)
+    input = mock(basename: 'file', extension: nil)
+    agent_metadata = mock(public_key: '/path/to/key')
+    command = subject.new(nil, logger = mock, shell, input, agent_metadata)
     command.stubs(:host).returns(host = 'host')
     logger.expects(:info).in_sequence(seq).with('Encrypting "file"')
     command.expects(:file_resource).in_sequence(seq)
-           .with(host, extension: '.gpg').yields(mock)
+           .with(host, extension: '.gpg').returns(mock)
     expects_key_conversion(1)
     ex = -> { command.perform! }.must_raise RuntimeError
     ex.message.must_match(/^Unable to convert the public key/)

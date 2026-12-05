@@ -31,7 +31,7 @@ describe ElectricSheep::Notifiers::Email do
     end
   end
 
-  let(:metadata) do
+  let(:agent_metadata) do
     ElectricSheep::Metadata::Notifier.new(
       config,
       agent: 'email',
@@ -49,7 +49,7 @@ describe ElectricSheep::Notifiers::Email do
       job,
       hosts,
       logger,
-      metadata
+      agent_metadata
     )
   end
 
@@ -71,11 +71,15 @@ describe ElectricSheep::Notifiers::Email do
       notifier.notify!
       Mail::TestMailer.deliveries.length.must_equal 1
       Mail::TestMailer.deliveries.first.tap do |delivery|
-        delivery.from.must_equal [metadata.from]
-        delivery.to.must_equal [metadata.to]
+        delivery.from.must_equal [agent_metadata.from]
+        delivery.to.must_equal [agent_metadata.to]
         delivery.subject.must_equal subject
         # Could we ensure preflight has been done without this kind of hack ?
         delivery.html_part.body.to_s.wont_match(/\.headerContent/)
+        # Images are embedded, no external server is involved
+        delivery.html_part.body.to_s.wont_match(/assets\.electricsheep\.io/)
+        delivery.html_part.body.to_s.must_match(/cid:/)
+        delivery.attachments.map(&:filename).must_include "#{status}.png"
       end
     end
   end

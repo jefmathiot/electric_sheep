@@ -26,6 +26,14 @@ module ElectricSheep
         end
       end
 
+      # ActiveSupport >= 7.1 defines Object#with, which shadows the `with`
+      # option (used by encryption options and notifiers) as method_missing
+      # is never reached.
+      def with(*args, &block)
+        return option(:with) if option?(:with) && args.empty? && block.nil?
+        super
+      end
+
       def respond_to_missing?(method, _)
         option?(method) || super
       end

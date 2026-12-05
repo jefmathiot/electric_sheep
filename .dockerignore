@@ -1,0 +1,12 @@
+.git
+.bundle
+coverage
+tmp
+vendor
+build
+docs
+spec
+features
+acceptance
+packaging/dist
+*.gem

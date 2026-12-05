@@ -76,7 +76,7 @@ end
 
 Then(/^the directory should have been copied to the localhost$/) do
   step "the directory should exist on the localhost"
-  refute_remote_file_exists? @resource_name
+  assert_remote_file_exists? @resource_name
 end
 
 Then(/^the S3 object should have been moved to the localhost$/) do

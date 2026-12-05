@@ -1,0 +1,26 @@
+# Both test keys are authorized for the "sheep" user on the target container.
+if File.basename(Dir.pwd)=='tmp'
+  # Cucumber features
+  working_directory File.expand_path('./')
+  keys_dir = File.join('../', 'acceptance', 'ssh')
+  dummy = File.expand_path('dummy.file')
+else
+  # Manual run
+  working_directory File.expand_path("tmp")
+  keys_dir = './acceptance/ssh'
+  dummy = File.expand_path('tmp/dummy.file')
+end
+
+host "main-host", hostname: "127.0.0.1",
+  ssh_port: 2222,
+  working_directory: "/tmp/acceptance"
+
+job "ssh-ed25519", private_key: File.join(keys_dir, 'id_ed25519') do
+  resource "file", path: dummy
+  copy to: "main-host", as: "sheep", using: "scp"
+end
+
+job "ssh-rsa", private_key: File.join(keys_dir, 'id_rsa') do
+  resource "file", path: dummy
+  copy to: "main-host", as: "sheep", using: "scp"
+end

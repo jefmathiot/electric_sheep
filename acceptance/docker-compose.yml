@@ -1,0 +1,9 @@
+services:
+  target:
+    build:
+      context: .
+      dockerfile: docker/target/Dockerfile
+    image: electric-sheep-acceptance-target
+    ports:
+      # TARGET_PORT= (empty) publishes on a random port
+      - "127.0.0.1:${TARGET_PORT-2222}:22"

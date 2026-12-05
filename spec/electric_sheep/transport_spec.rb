@@ -5,9 +5,9 @@ describe ElectricSheep::Transport do
 
   let(:hosts) { ElectricSheep::Metadata::Hosts.new }
 
-  let(:transport) { subject.new(job, logger, hosts, resource, metadata) }
+  let(:transport) { subject.new(job, logger, hosts, resource, agent_metadata) }
 
-  [:local_interactor, :logger, :metadata].each do |m|
+  [:local_interactor, :logger, :agent_metadata].each do |m|
     let(m) { mock }
   end
 
@@ -96,15 +96,15 @@ describe ElectricSheep::Transport do
       ).returns(local_interactor)
       local_interactor.expects(:in_session).in_sequence(seq).yields
       hosts.stubs(:get).with('localhost').returns(localhost)
-      metadata.stubs(:agent).returns('airplane')
+      agent_metadata.stubs(:agent).returns('airplane')
     end
 
     [NoRemoteResourceTransportKlazz, NoRemoteInteractorTransportKlazz]
       .each do |klazz|
       describe klazz do
         it 'complains remote_interactor is not implemented' do
-          metadata.stubs(:to).returns('some-host')
-          metadata.stubs(:action).returns('copy')
+          agent_metadata.stubs(:to).returns('some-host')
+          agent_metadata.stubs(:action).returns('copy')
           resource.stubs(:local?).returns(true)
           logger.stubs(:info)
           transport.stubs(:stat!)
@@ -137,11 +137,11 @@ describe ElectricSheep::Transport do
             transport.remote_interactor
                      .expects(:in_session).in_sequence(seq)
                      .yields
-            metadata.stubs(:action).returns(action)
+            agent_metadata.stubs(:action).returns(action)
           end
 
           it 'transfers from local to remote' do
-            metadata.stubs(:to).returns('some-host')
+            agent_metadata.stubs(:to).returns('some-host')
             resource.stubs(:local?).returns(true)
             transport.remote_resource.stubs(:local?).returns(false)
             logger.expects(:info).in_sequence(seq)
@@ -160,7 +160,7 @@ describe ElectricSheep::Transport do
           end
 
           it 'transfers from remote to local' do
-            metadata.stubs(:to).returns('localhost')
+            agent_metadata.stubs(:to).returns('localhost')
             resource.stubs(:local?).returns(false)
             transport.expects(:file_resource).with(localhost)
                      .returns(output = mock)
