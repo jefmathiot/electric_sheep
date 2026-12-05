@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    if ! getent passwd electric-sheep >/dev/null; then
+        adduser --system --group --home /var/lib/electric_sheep \
+            --gecos "Electric Sheep IO" --shell /usr/sbin/nologin electric-sheep >/dev/null
+    fi
+    install -d -o electric-sheep -g electric-sheep -m 0750 /var/lib/electric_sheep /var/log/electric_sheep
+    install -d -m 0755 /etc/electric_sheep
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+fi
+
+exit 0

@@ -1,0 +1,17 @@
+Package: electric-sheep
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Electric Sheep IO <humans@electricsheep.io>
+Installed-Size: @SIZE@
+Depends: @SHLIBS@, adduser, ca-certificates, gnupg, openssh-client, tar, tzdata
+Suggests: default-mysql-client | mariadb-client, postgresql-client
+Section: admin
+Priority: optional
+Homepage: https://github.com/servebox/electric_sheep
+Description: backup tool for application developers and DevOps
+ Electric Sheep IO runs backup jobs described in a Ruby DSL (Sheepfile):
+ database dumps (MySQL, PostgreSQL, MongoDB), compression and GPG
+ encryption executed on remote hosts over SSH, then archives are copied
+ or moved using SCP or Amazon S3, with email notifications.
+ .
+ This package embeds its own Ruby interpreter under /opt/electric_sheep.
