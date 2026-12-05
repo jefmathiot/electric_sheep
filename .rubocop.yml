@@ -1,13 +1,29 @@
+inherit_from: .rubocop_todo.yml
+
 AllCops:
+  TargetRubyVersion: 3.2
+  NewCops: disable
+  SuggestExtensions: false
   Include:
-    - Rakefile
-    - config.ru
-#  Exclude:
+    - 'lib/**/*.rb'
+    - 'spec/**/*.rb'
+    - 'bin/*'
+    - 'Rakefile'
+    - '*.gemspec'
+    - 'Gemfile'
+  Exclude:
+    - 'vendor/**/*'
+    - 'tmp/**/*'
+    - 'packaging/**/*'
+    - 'acceptance/**/*'
+    - 'features/**/*'
+    - 'build/**/*'
+    - 'coverage/**/*'
 Style/Documentation:
   Enabled: false
 Style/FrozenStringLiteralComment:
   Enabled: false
-Style/AccessorMethodName:
+Naming/AccessorMethodName:
   # Due to ERB's get_binding
   Exclude:
     - 'lib/electric_sheep/notifiers/template.rb'
@@ -28,6 +44,7 @@ Metrics/BlockLength:
     - 'spec/**/*.rb'
     # Thor declarations
     - 'lib/electric_sheep/cli.rb'
+    - '*.gemspec'
 Metrics/MethodLength:
   Exclude:
     - 'spec/**/*.rb'
